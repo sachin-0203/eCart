@@ -1,8 +1,3 @@
-import {
-  categories,
-  collections,
-  brandCollections,
-} from "../../data/WomensData";
 import ecommerceData from "../../data/mock/allProduct";
 import { filterProducts } from "../../utils/productFilters";
 import CategoryLandingPage from "../catalog/CategoryLandingPage";
@@ -51,12 +46,10 @@ export default function WomenHomepage() {
   return (
     <CategoryLandingPage
       title="Women"
+      categorySlug="women"
       description="Everything you need for every part of their day."
       heroSlides={heroSlides}
-      categories={categories}
-      collections={collections}
       products={womensProducts}
-      // brandCollections={brandCollections}
     />
   );
 }

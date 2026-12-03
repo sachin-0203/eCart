@@ -9,10 +9,11 @@ from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet
 
 from authentication.permissions import IsAdminRole
-from category.models import Category
 
 from .models import Product, ProductImage
 from .serializers import ProductSerializer, ProductImageSerializer
+
+from category.models import Category
 
 
 class ProductViewSet(ModelViewSet):
@@ -114,6 +115,7 @@ class ProductViewSet(ModelViewSet):
     methods=["get"],
     url_path="slug/(?P<slug>[^/.]+)"
   )
+
   def get_by_slug(self, request, slug=None):
     product = get_object_or_404(
       Product.objects.select_related(

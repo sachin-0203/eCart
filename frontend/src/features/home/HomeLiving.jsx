@@ -1,6 +1,4 @@
 import {
-  categories,
-  collections,
   brandCollections,
   products,
 } from "../../data/homeLivingData";
@@ -50,10 +48,9 @@ const HomeLiving = () => {
   return (
     <CategoryLandingPage
       title="Home"
+      categorySlug="home-living"
       description="Everything you need for every part of your home."
       heroSlides={heroSlides}
-      categories={categories}
-      collections={collections}
       products={products}
       brandCollections={brandCollections}
     />

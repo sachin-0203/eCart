@@ -9,6 +9,8 @@ class CategorySerializer(serializers.ModelSerializer):
     allow_null=True
   )
 
+  subcategories = serializers.SerializerMethodField()
+
   class Meta:
     model = Category
     fields = [
@@ -17,6 +19,7 @@ class CategorySerializer(serializers.ModelSerializer):
       "slug",
       "parent",
       "parent_name",
+      "subcategories",
       "image",
       "is_active",
       "created_at",
@@ -29,3 +32,27 @@ class CategorySerializer(serializers.ModelSerializer):
       "created_at",
       "updated_at",
     ]
+
+  def get_subcategories(self, obj):
+    categories = obj.subcategories.filter(is_active=True)
+
+    return CategorySerializer(
+        categories,
+        many=True,
+        context=self.context,
+    ).data
+
+
+class CategoryDetailSerializer(CategorySerializer):
+  subcategories = serializers.SerializerMethodField()
+
+  class Meta(CategorySerializer.Meta):
+    fields = [*CategorySerializer.Meta.fields, "subcategories"]
+
+  def get_subcategories(self, obj):
+    active_subcategories = obj.subcategories.filter(is_active=True)
+    return CategorySerializer(
+      active_subcategories,
+      many=True,
+      context=self.context
+    ).data

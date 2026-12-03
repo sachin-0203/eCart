@@ -1,15 +1,8 @@
 import { useEffect, useState } from "react";
 
 import CategoryLandingPage from "../catalog/CategoryLandingPage";
-
-import { categories, collections, brandCollections } from "../../data/MensData";
-import ecommerceData from "../../data/mock/allProduct";
-import { filterProducts } from "../../utils/productFilters";
 import { getMenProducts } from "./api/menApi";
 
-const mensProducts = filterProducts(ecommerceData.ecommerceProducts, {
-  department: "men",
-});
 
 const heroSlides = [
   {
@@ -64,9 +57,6 @@ export default function MenHomepage() {
           signal: controller.signal,
         });
 
-        console.log("response data==========", response);
-        
-
         setMenProducts(response);
       } catch (err) {
         if (
@@ -114,10 +104,9 @@ export default function MenHomepage() {
   return (
     <CategoryLandingPage
       title="Men"
+      categorySlug="men"
       description="Explore everyday essentials, timeless styles, and the latest trends for men."
       heroSlides={heroSlides}
-      categories={categories}
-      collections={collections}
       products={menProducts}
     />
   );

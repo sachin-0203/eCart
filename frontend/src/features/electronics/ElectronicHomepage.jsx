@@ -2,8 +2,6 @@ import { useEffect, useState } from "react";
 
 import CategoryLandingPage from "../catalog/CategoryLandingPage";
 import wirelessHeadphonesImage from "../../assets/images/products/electronics/wireless-headphones.jpg";
-import smartphoneChargerImage from "../../assets/images/products/electronics/smartphone-charger.jpg";
-import smartwatchImage from "../../assets/images/products/electronics/smartwatch.jpg";
 import electronicsCategoryImage from "../../assets/images/categories/electronicImg.jpg";
 import { getElectronicsProducts } from "./api/electronicsApi";
 
@@ -32,45 +30,6 @@ const heroSlides = [
     imageAlt: "Wireless headphones",
     action: "Explore audio",
     to: makeProductLink("Audio"),
-  },
-];
-
-const categories = [
-  {
-    title: "Audio",
-    image: wirelessHeadphonesImage,
-    link: makeProductLink("Audio"),
-  },
-  {
-    title: "Mobile Accessories",
-    image: smartphoneChargerImage,
-    link: makeProductLink("Mobile Accessories"),
-  },
-  {
-    title: "Wearables",
-    image: smartwatchImage,
-    link: makeProductLink("Wearables"),
-  },
-];
-
-const collections = [
-  {
-    title: "Audio Essentials",
-    subtitle: "Wireless sound for wherever you go",
-    image: wirelessHeadphonesImage,
-    link: makeProductLink("Audio"),
-  },
-  {
-    title: "Mobile Must-Haves",
-    subtitle: "Chargers and cables for daily use",
-    image: smartphoneChargerImage,
-    link: makeProductLink("Mobile Accessories"),
-  },
-  {
-    title: "Smart Wearables",
-    subtitle: "Stay connected throughout the day",
-    image: smartwatchImage,
-    link: makeProductLink("Wearables"),
   },
 ];
 
@@ -144,10 +103,9 @@ export default function ElectronicHomepage() {
   return (
     <CategoryLandingPage
       title="Electronics"
+      categorySlug="electronics"
       description="Useful tech and everyday devices to keep you connected."
       heroSlides={heroSlides}
-      categories={categories}
-      collections={collections}
       products={products}
     />
   );
