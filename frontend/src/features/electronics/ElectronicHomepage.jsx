@@ -1,10 +1,11 @@
+import { useEffect, useState } from "react";
+
 import CategoryLandingPage from "../catalog/CategoryLandingPage";
-import ecommerceData from "../../data/mock/allProduct";
 import wirelessHeadphonesImage from "../../assets/images/products/electronics/wireless-headphones.jpg";
 import smartphoneChargerImage from "../../assets/images/products/electronics/smartphone-charger.jpg";
 import smartwatchImage from "../../assets/images/products/electronics/smartwatch.jpg";
 import electronicsCategoryImage from "../../assets/images/categories/electronicImg.jpg";
-import { filterProducts } from "../../utils/productFilters";
+import { getElectronicsProducts } from "./api/electronicsApi";
 
 const makeProductLink = (category) =>
   `/shop/products?department=electronics&category=${encodeURIComponent(category)}`;
@@ -73,11 +74,73 @@ const collections = [
   },
 ];
 
-const products = filterProducts(ecommerceData.ecommerceProducts, {
-  department: "electronics",
-});
-
 export default function ElectronicHomepage() {
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+
+    const fetchElectronicsProducts = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const response = await getElectronicsProducts({
+          signal: controller.signal,
+        });
+
+        if (active) {
+          setProducts(response);
+        }
+      } catch (err) {
+        if (err.code === "ERR_CANCELED" || err.name === "CanceledError") {
+          return;
+        }
+
+        if (active) {
+          setError(
+            err.response?.data?.detail ||
+              err.message ||
+              "Failed to fetch electronics products.",
+          );
+        }
+      } finally {
+        if (active && !controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchElectronicsProducts();
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, []);
+
+  if (loading) {
+    return <p className="p-6">Loading electronics products...</p>;
+  }
+
+  if (error) {
+    return (
+      <div className="p-6" role="alert">
+        <p>{error}</p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="mt-3 rounded bg-black px-4 py-2 text-white"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+
   return (
     <CategoryLandingPage
       title="Electronics"

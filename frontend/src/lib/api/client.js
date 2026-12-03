@@ -58,6 +58,10 @@ apiClient.interceptors.response.use(
     return response;
   },
   (error) => {
+    if (axios.isCancel(error)) {
+      return Promise.reject(error);
+    }
+
     const originalRequest = error.config;
 
     if (
@@ -96,7 +100,7 @@ apiClient.interceptors.response.use(
       console.error("No response received from the server.");
     } else {
       // The request could not be configured.
-      console.error("Request error:", error.message);
+      console.error("Request error:", error?.message || error);
     }
 
     return Promise.reject(
