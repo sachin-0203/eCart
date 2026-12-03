@@ -23,7 +23,7 @@ export default function useCategoryBySlug(slug) {
     setError("");
     setIsLoading(true);
 
-    getCategoryBySlug(slug, { signal: controller.signal })
+    getCategoryBySlug(slug.toLowerCase(), { signal: controller.signal })
       .then(setCategory)
       .catch((requestError) => {
         if (!controller.signal.aborted) {
@@ -39,5 +39,11 @@ export default function useCategoryBySlug(slug) {
     return () => controller.abort();
   }, [reloadKey, slug]);
 
-  return { category, isLoading, error, reload };
+  return {
+    category,
+    isLoading,
+    error,
+    reload,
+    refetch: reload,
+  };
 }
