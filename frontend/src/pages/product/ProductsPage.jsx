@@ -2,11 +2,10 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import SmallProductCard from "../../components/ui/SmallProductCard";
-import { getProducts } from "../../features/admin/api/productApi";
+import { getProductByParams } from "../../features/admin/api/productApi";
 import useCategories from "../../features/category/hooks/useCategories";
 
 import {
-  filterProducts,
   formatLabel,
   getDepartmentCategories,
   normalizeText,
@@ -30,26 +29,39 @@ const Products = () => {
   const selectedBrand = searchParams.get("brand");
 
   // Fetch products from the backend
+
+  const queryString = searchParams.toString();
+
   useEffect(() => {
     const fetchProducts = async () => {
       try {
         setLoading(true);
         setError("");
 
-        const response = await getProducts();
+        const urlParams = new URLSearchParams(queryString);
 
-        // Supports an Axios response or a direct array response.
-        const productData = Array.isArray(response)
-          ? response
-          : Array.isArray(response?.data)
-            ? response.data
-            : response?.data?.results;
+        const category = urlParams.get("category");
+        const department = urlParams.get("department");
 
-        if (!Array.isArray(productData)) {
-          throw new Error("Invalid product response from the server.");
+        // Use the selected category, or the department
+        // when no subcategory is selected.
+        const params = {
+          category: (category || department)
+            ?.trim()
+            .toLowerCase()
+            .replace(/\s+/g, "-"),
+
+          brand: urlParams.get("brand") || undefined,
+          search: urlParams.get("search") || undefined,
+        };
+
+        const data = await getProductByParams(params);
+
+        if (!Array.isArray(data)) {
+          throw new Error("Invalid product response.");
         }
 
-        setProducts(productData);
+        setProducts(data);
       } catch (err) {
         console.error("Failed to fetch products:", err);
         setError("Unable to load products. Please try again.");
@@ -59,18 +71,7 @@ const Products = () => {
     };
 
     fetchProducts();
-  }, []);
-
-  // Filter products based on URL search parameters
-  const filteredProducts = useMemo(
-    () =>
-      filterProducts(products, {
-        department: selectedDepartment,
-        category: selectedCategory,
-        brand: selectedBrand,
-      }),
-    [products, selectedDepartment, selectedCategory, selectedBrand],
-  );
+  }, [queryString]);
 
   // Get categories available for the selected department
   const categoryOptions = useMemo(() => {
@@ -82,7 +83,6 @@ const Products = () => {
     const availableCategories = apiCategories.length
       ? apiCategories.map((category) => category.name)
       : getDepartmentCategories(products, selectedDepartment);
-
     return ["All Products", ...availableCategories];
   }, [categories, products, selectedDepartment]);
 
@@ -201,8 +201,7 @@ const Products = () => {
         {!loading && !error && (
           <div className="mb-5 flex items-center justify-between">
             <p className="text-sm text-slate-500">
-              {filteredProducts.length}{" "}
-              {filteredProducts.length === 1 ? "product" : "products"}
+              {products.length} {products.length === 1 ? "product" : "products"}
             </p>
           </div>
         )}
@@ -229,7 +228,7 @@ const Products = () => {
               Retry
             </button>
           </div>
-        ) : filteredProducts.length === 0 ? (
+        ) : products.length === 0 ? (
           /* Empty state */
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
             <h2 className="text-xl font-semibold text-slate-900">
@@ -243,7 +242,7 @@ const Products = () => {
         ) : (
           /* Product grid */
           <div className="grid gap-6 sm:grid-cols-3 lg:grid-cols-5">
-            {filteredProducts.map((product) => (
+            {products.map((product) => (
               <SmallProductCard key={product.id} product={product} />
             ))}
           </div>

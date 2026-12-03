@@ -1,4 +1,4 @@
 @echo off
 cd /d "%~dp0backend"
-call venv\Scripts\activate.bat
+call v-env-ecart\Scripts\activate.bat
 cmd /k
