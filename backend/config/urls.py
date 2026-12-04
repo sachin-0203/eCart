@@ -9,11 +9,13 @@ urlpatterns = [
     path("api/", include("leads.urls")),
     path("api/", include("cart.urls")),
     path("api/", include("orders.urls")),
-    path("api/", include("authentication.urls")),
+    path("api/auth/", include("authentication.urls")),
+    path("api/", include("brand.urls")),
+    path("api/", include("category.urls")),
 ]
 
 if settings.DEBUG:
     urlpatterns += static(
         settings.MEDIA_URL,
         document_root=settings.MEDIA_ROOT,
-    )
+    ) 

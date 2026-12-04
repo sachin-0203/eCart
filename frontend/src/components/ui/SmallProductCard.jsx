@@ -10,7 +10,7 @@ export default function SmallProductCard({ product }) {
     product.reviewsCount ??
     (Array.isArray(product.reviews)
       ? product.reviews.length
-      : product.reviews ?? 0);
+      : (product.reviews ?? 0));
   const { addToCart } = useCart();
 
   const handleAddToCart = () => {
@@ -20,7 +20,7 @@ export default function SmallProductCard({ product }) {
   const handleProductClick = () => {
     navigate(
       `/shop/products-details?category=${encodeURIComponent(
-        product.category,
+        product.category_name ?? product.category,
       )}&slug=${encodeURIComponent(product.slug)}`,
     );
   };
@@ -31,7 +31,7 @@ export default function SmallProductCard({ product }) {
         <img
           src={getProductImage(product)}
           alt={product.title}
-          className="h-50 w-70 object-cover transition duration-500 group-hover:scale-105"
+          className="h-50 w-70 object-cover transition duration-500"
         />
 
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent opacity-0 transition duration-300 group-hover:opacity-100" />
@@ -51,7 +51,7 @@ export default function SmallProductCard({ product }) {
 
       <div className="relative">
         <div className="absolute top-20  inset-0 flex items-end justify-center p-2 opacity-0  transition duration-300 group-hover:opacity-100">
-          <div className="w-full border border-white/20 bg-white/95 shadow-2xl backdrop-blur-sm">
+          {/* <div className="w-full border border-white/20 bg-white/95 shadow-2xl backdrop-blur-sm">
             <div className="my-4">
               <button
                 onClick={handleAddToCart}
@@ -60,12 +60,12 @@ export default function SmallProductCard({ product }) {
                 Add to Cart
               </button>
             </div>
-          </div>
+          </div> */}
         </div>
 
         <div className="px-4 pb-2 pt-2">
           <p className="text-[11px] uppercase tracking-[0.2em] text-text-secondary">
-            {product.category}
+            {product.category_name ?? product.category}
           </p>
           <h3 className="text-base font-semibold text-text-primary line-clamp-1">
             {product.title}

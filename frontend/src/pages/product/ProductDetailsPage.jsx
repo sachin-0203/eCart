@@ -9,6 +9,7 @@ import RelatedProducts from "../../components/ui/RelatedProducts";
 import {
   getProductBySlug,
   getProductImages,
+  getProductsByCategory,
 } from "../../features/admin/api/productApi";
 
 const ProductDetailsPage = () => {
@@ -21,46 +22,64 @@ const ProductDetailsPage = () => {
     (item) => item.category === category && item.slug === slug,
   );
   const [apiProduct, setApiProduct] = useState(null);
+  const [relatedProducts, setRelatedProducts] = useState([]);
   const [isLoadingApiProduct, setIsLoadingApiProduct] = useState(false);
   const [apiError, setApiError] = useState("");
 
-useEffect(() => {
-  let isCurrent = true;
+  useEffect(() => {
+    let isCurrent = true;
 
-  const fetchProduct = async () => {
-    if (!slug || catalogProduct) {
-      setApiProduct(null);
-      setApiError("");
-      setIsLoadingApiProduct(false);
-      return;
-    }
-
-    setApiProduct(null);
-    setApiError("");
-    setIsLoadingApiProduct(true);
-
-    try {
-      const product = await getProductBySlug(slug);
-
-      if (isCurrent) {
-        setApiProduct(product);
-      }
-    } catch (error) {
-      if (isCurrent) {
-        setApiError(error.message);
-      }
-    } finally {
-      if (isCurrent) {
+    const fetchProduct = async () => {
+      if (!slug || catalogProduct) {
+        setApiProduct(null);
+        setRelatedProducts([]);
+        setApiError("");
         setIsLoadingApiProduct(false);
+        return;
       }
-    }
-  };
 
-  fetchProduct();
-  return () => {
-    isCurrent = false;
-  };
-}, [slug, catalogProduct]);
+      setApiProduct(null);
+      setRelatedProducts([]);
+      setApiError("");
+      setIsLoadingApiProduct(true);
+
+      try {
+        const product = await getProductBySlug(slug);
+
+        if (!isCurrent) return;
+
+        setApiProduct(product);
+
+        if (product?.category_name) {
+          const categoryProducts = await getProductsByCategory(
+            product.category_name.toLowerCase(),
+          );
+
+          const remainingProducts = categoryProducts.filter(
+            (item) => item.id !== product.id,
+          );
+
+          if (isCurrent) {
+            setRelatedProducts(remainingProducts.slice(0, 4));
+          }
+        }
+      } catch (error) {
+        if (isCurrent) {
+          setApiError(error.message);
+        }
+      } finally {
+        if (isCurrent) {
+          setIsLoadingApiProduct(false);
+        }
+      }
+    };
+
+    fetchProduct();
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [slug, catalogProduct]);
 
   const product =
     catalogProduct ??
@@ -78,14 +97,6 @@ useEffect(() => {
           details: {},
         }
       : null);
-
-  const relatedProducts = product?.relatedProducts?.length
-    ? ecommerceData.ecommerceProducts.filter((item) =>
-        product.relatedProducts.includes(item.slug),
-      )
-    : ecommerceData.ecommerceProducts
-        .filter((item) => item.category === category && item.slug !== slug)
-        .slice(0, 4);
 
   // Product not found
   if (!product) {
@@ -109,7 +120,7 @@ useEffect(() => {
         </div>
       </section>
     );
-  }  
+  }
 
   return (
     <main className="min-h-screen bg-background px-6 py-10 lg:px-20">
@@ -127,7 +138,7 @@ useEffect(() => {
           <ProductReviews product={product} />
         </div>
         <RelatedProducts
-          category={product.category}
+          category={product.category_name ?? product.category}
           relatedProducts={relatedProducts}
         />
       </div>

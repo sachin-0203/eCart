@@ -1,12 +1,7 @@
 import CategoryLandingPage from "../catalog/CategoryLandingPage";
 import decorationProducts from "../../data/decorationData";
 import homeDecorImage from "../../assets/images/products/home/home-decor.jpg";
-import lampImage from "../../assets/images/products/home/led-table-lamp.jpg";
-import pillowCoversImage from "../../assets/images/products/home/decorative-pillow-covers.jpg";
 import decorationCategoryImage from "../../assets/images/categories/decorationImg.jpg";
-
-const makeProductLink = (category) =>
-  `/shop/products?department=decoration&category=${encodeURIComponent(category)}`;
 
 const heroSlides = [
   {
@@ -33,53 +28,13 @@ const heroSlides = [
   },
 ];
 
-const categories = [
-  {
-    title: "Wall Decor",
-    image: homeDecorImage,
-    link: makeProductLink("Wall Decor"),
-  },
-  {
-    title: "Lighting",
-    image: lampImage,
-    link: makeProductLink("Lighting"),
-  },
-  {
-    title: "Soft Furnishings",
-    image: pillowCoversImage,
-    link: makeProductLink("Soft Furnishings"),
-  },
-];
-
-const collections = [
-  {
-    title: "Wall & Table Accents",
-    subtitle: "Bring character to empty spaces",
-    image: homeDecorImage,
-    link: makeProductLink("Wall Decor"),
-  },
-  {
-    title: "Warm Lighting",
-    subtitle: "Set a softer mood at home",
-    image: lampImage,
-    link: makeProductLink("Lighting"),
-  },
-  {
-    title: "Cushions & Covers",
-    subtitle: "Add colour and comfort",
-    image: pillowCoversImage,
-    link: makeProductLink("Soft Furnishings"),
-  },
-];
-
 export default function DecorationHomepage() {
   return (
     <CategoryLandingPage
       title="Decoration"
+      categorySlug="decoration"
       description="Finishing touches and thoughtful accents to make a space yours."
       heroSlides={heroSlides}
-      categories={categories}
-      collections={collections}
       products={decorationProducts}
     />
   );

@@ -1,8 +1,6 @@
 import CategoryLandingPage from "../catalog/CategoryLandingPage";
 import ecommerceData from "../../data/mock/allProduct";
 import antiAgingSerumImage from "../../assets/images/products/beauty/anti-aging-serum.jpg";
-import hairCareImage from "../../assets/images/products/beauty/hair-shampoo-conditioner.jpg";
-import lipstickImage from "../../assets/images/products/beauty/lipstick-collection.jpg";
 import beautyCategoryImage from "../../assets/images/categories/beautyImg.jpg";
 import { filterProducts } from "../../utils/productFilters";
 
@@ -34,45 +32,6 @@ const heroSlides = [
   },
 ];
 
-const categories = [
-  {
-    title: "Skincare",
-    image: antiAgingSerumImage,
-    link: makeProductLink("Skincare"),
-  },
-  {
-    title: "Makeup",
-    image: lipstickImage,
-    link: makeProductLink("Makeup"),
-  },
-  {
-    title: "Haircare",
-    image: hairCareImage,
-    link: makeProductLink("Haircare"),
-  },
-];
-
-const collections = [
-  {
-    title: "Skincare Favourites",
-    subtitle: "Hydration and daily care",
-    image: antiAgingSerumImage,
-    link: makeProductLink("Skincare"),
-  },
-  {
-    title: "Makeup Essentials",
-    subtitle: "Easy colour for every day",
-    image: lipstickImage,
-    link: makeProductLink("Makeup"),
-  },
-  {
-    title: "Haircare Routine",
-    subtitle: "Nourish from root to tip",
-    image: hairCareImage,
-    link: makeProductLink("Haircare"),
-  },
-];
-
 const products = filterProducts(ecommerceData.ecommerceProducts, {
   department: "beauty",
 });
@@ -81,10 +40,9 @@ export default function BeautyHomepage() {
   return (
     <CategoryLandingPage
       title="Beauty"
+      categorySlug="beauty"
       description="Everyday care and beauty essentials, curated for your routine."
       heroSlides={heroSlides}
-      categories={categories}
-      collections={collections}
       products={products}
     />
   );

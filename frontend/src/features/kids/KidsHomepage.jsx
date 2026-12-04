@@ -1,5 +1,4 @@
 import CategoryLandingPage from "../catalog/CategoryLandingPage";
-import { brandCollections, categories, collections } from "../../data/KidsData";
 import ecommerceData from "../../data/mock/allProduct";
 import { filterProducts } from "../../utils/productFilters";
 
@@ -47,12 +46,10 @@ export default function KidsHomepage() {
   return (
     <CategoryLandingPage
       title="Kids"
+      categorySlug="kids"
       description="Everything little ones need for every part of their day."
       heroSlides={heroSlides}
-      categories={categories}
-      collections={collections}
       products={kidsProducts}
-      // brandCollections={brandCollections}
     />
   );
 }
