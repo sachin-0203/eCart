@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import CategoryLandingPage from "../catalog/CategoryLandingPage";
+
 import { getMenProducts } from "./api/menApi";
 
 

@@ -1,10 +1,28 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import { featuredProducts } from "../../data/productsData";
 import MainProductCard from "../ui/MainProductCard";
+import { getFeaturedProduct } from "../../features/admin/api/productApi";
 
 const FeaturedProducts = () => {
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchFeaturedProducts = async () => {
+      try {
+        const data = await getFeaturedProduct();
+        setProducts(data);
+      } catch (error) {
+        console.error("Failed to fetch featured products:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchFeaturedProducts();
+  }, []);
+
   return (
     <section className="overflow-hidden bg-background px-5 py-16 sm:px-8 lg:px-12 lg:py-20">
       <div className="mx-auto max-w-7xl">
@@ -14,6 +32,7 @@ const FeaturedProducts = () => {
               <span className="h-px w-7 bg-secondary" />
               The good stuff
             </p>
+
             <h2 className="max-w-xl text-3xl font-bold tracking-tight text-text-primary sm:text-4xl lg:text-5xl">
               Finds worth
               <span className="font-serif font-normal italic text-secondary">
@@ -39,9 +58,19 @@ const FeaturedProducts = () => {
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-          {featuredProducts.map((product) => (
-            <MainProductCard key={product.id} product={product} />
-          ))}
+          {loading ? (
+            <p className="col-span-full py-10 text-center text-text-secondary">
+              Loading featured products...
+            </p>
+          ) : products.length > 0 ? (
+            products.map((product) => (
+              <MainProductCard key={product.id} product={product} />
+            ))
+          ) : (
+            <p className="col-span-full py-10 text-center text-text-secondary">
+              No featured products available.
+            </p>
+          )}
         </div>
       </div>
 
