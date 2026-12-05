@@ -49,51 +49,6 @@ class ProductViewSet(ModelViewSet):
 
     return category_ids
 
-  def get_queryset(self):
-    queryset = super().get_queryset()
-    params = self.request.query_params
-
-    category = params.get("category")
-    brand = params.get("brand")
-    search = params.get("search", "").strip()
-    department = params.get("department")
-
-    # Category filtering includes all descendants
-    if category:
-      queryset = queryset.filter(
-        category_id__in=self.get_category_ids(category)
-      )
-
-    # Brand filtering
-    if brand:
-      queryset = queryset.filter(
-        brand__name__iexact=brand
-      )
-
-    # Department filtering
-    if department:
-      queryset = queryset.filter(
-        product_type__iexact=department
-      )
-
-      # Search across product fields
-    if search:
-      queryset = queryset.filter(
-        Q(title__icontains=search)
-        | Q(description__icontains=search)
-        | Q(short_description__icontains=search)
-        | Q(category__name__icontains=search)
-        | Q(brand__name__icontains=search)
-        | Q(product_type__icontains=search)
-      )
-
-      # Optional slug filtering
-    slug = params.get("slug")
-    if slug:
-      queryset = queryset.filter(slug=slug)
-
-    return queryset.distinct()
-
   def get_object(self):
     lookup = self.kwargs.get(
       self.lookup_url_kwarg or self.lookup_field
@@ -128,6 +83,57 @@ class ProductViewSet(ModelViewSet):
 
     return Response(self.get_serializer(product).data)
 
+  def get_queryset(self):
+    queryset = super().get_queryset()
+    params = self.request.query_params
+
+    category = params.get("category")
+    brand = params.get("brand")
+    search = params.get("search", "").strip()
+    department = params.get("department")
+    featured = params.get("featured")
+    slug = params.get("slug")
+
+    # Category filtering (including descendants)
+    if category:
+        queryset = queryset.filter(
+            category_id__in=self.get_category_ids(category)
+        )
+
+    # Brand filtering
+    if brand:
+        queryset = queryset.filter(
+            brand__name__iexact=brand
+        )
+
+    # Department filtering
+    if department:
+        queryset = queryset.filter(
+            product_type__iexact=department
+        )
+
+    # Featured filtering
+    if featured is not None:
+        queryset = queryset.filter(
+            featured=featured.lower() == "true"
+        )
+
+    # Search filtering
+    if search:
+        queryset = queryset.filter(
+            Q(title__icontains=search)
+            | Q(description__icontains=search)
+            | Q(short_description__icontains=search)
+            | Q(category__name__icontains=search)
+            | Q(brand__name__icontains=search)
+            | Q(product_type__icontains=search)
+        )
+
+    # Slug filtering
+    if slug:
+        queryset = queryset.filter(slug=slug)
+
+    return queryset.distinct()
 
 class ProductImageUploadView(generics.CreateAPIView):
   queryset = ProductImage.objects.all()

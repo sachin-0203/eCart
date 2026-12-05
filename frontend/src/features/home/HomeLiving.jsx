@@ -1,8 +1,9 @@
+import { useEffect, useState } from "react";
 import {
   brandCollections,
-  products,
 } from "../../data/homeLivingData";
 import CategoryLandingPage from "../catalog/CategoryLandingPage";
+import { getHomeLivingProducts } from "./api/homeLivingApi";
 
 import bedSheetImage from "../../assets/images/products/home/cotton-bed-sheet-set.jpg";
 import curtainsImg from "../../assets/images/products/home/blackout-curtain-pair.jpg";
@@ -45,6 +46,55 @@ const heroSlides = [
 ];
 
 const HomeLiving = () => {
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const fetchProducts = async () => {
+      try {
+        setLoading(true);
+        setError("");
+        setProducts(await getHomeLivingProducts({ signal: controller.signal }));
+      } catch (err) {
+        if (err.code === "ERR_CANCELED" || err.name === "CanceledError") {
+          return;
+        }
+
+        setError(err.message || "Failed to fetch home products.");
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchProducts();
+
+    return () => controller.abort();
+  }, []);
+
+  if (loading) {
+    return <p className="p-6" role="status">Loading home products...</p>;
+  }
+
+  if (error) {
+    return (
+      <div className="p-6" role="alert">
+        <p>{error}</p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="mt-3 rounded bg-black px-4 py-2 text-white"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+
   return (
     <CategoryLandingPage
       title="Home"

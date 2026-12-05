@@ -1,7 +1,8 @@
+import { useEffect, useState } from "react";
 import CategoryLandingPage from "../catalog/CategoryLandingPage";
-import decorationProducts from "../../data/decorationData";
 import homeDecorImage from "../../assets/images/products/home/home-decor.jpg";
 import decorationCategoryImage from "../../assets/images/categories/decorationImg.jpg";
+import { getDecorationProducts } from "./api/decorationApi";
 
 const heroSlides = [
   {
@@ -29,13 +30,62 @@ const heroSlides = [
 ];
 
 export default function DecorationHomepage() {
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const fetchProducts = async () => {
+      try {
+        setLoading(true);
+        setError("");
+        setProducts(await getDecorationProducts({ signal: controller.signal }));
+      } catch (err) {
+        if (err.code === "ERR_CANCELED" || err.name === "CanceledError") {
+          return;
+        }
+
+        setError(err.message || "Failed to fetch decoration products.");
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchProducts();
+
+    return () => controller.abort();
+  }, []);
+
+  if (loading) {
+    return <p className="p-6" role="status">Loading decoration products...</p>;
+  }
+
+  if (error) {
+    return (
+      <div className="p-6" role="alert">
+        <p>{error}</p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="mt-3 rounded bg-black px-4 py-2 text-white"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+
   return (
     <CategoryLandingPage
       title="Decoration"
       categorySlug="decoration"
       description="Finishing touches and thoughtful accents to make a space yours."
       heroSlides={heroSlides}
-      products={decorationProducts}
+      products={products}
     />
   );
 }

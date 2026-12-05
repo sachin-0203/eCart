@@ -3,26 +3,21 @@ import BACKEND_URL from "../../../../config";
 
 export const getProducts = async () => {
   const { data } = await apiClient.get("/products/");
-  console.log("=====all product==========", data);
   return getListData(data);
 };
 
 export const getProduct = async (productId) => {
   const { data } = await apiClient.get(`/products/${productId}/`);
-  console.log("=====product by id==========", productId, data);
-
   return data;
 };
 
 export const getProductByParams = async (params = {}) => {
   const { data } = await apiClient.get("/products/", { params, });
-  console.log("=====product by params==========", params, data);
   return getListData(data);
 }
 
 export const getProductBySlug = async (slug) => {
   const { data } = await apiClient.get("/products/", { params: { slug } });
-  console.log("=====product by slug============", slug, data);
   return getListData(data)[0] ?? null;
 };
 
@@ -80,3 +75,8 @@ export const deleteProduct = async (productId) => {
   const { data } = await apiClient.delete(`/products/${productId}/`);
   return data;
 };
+
+export const getFeaturedProduct = async () => {
+  const { data } = await apiClient.get("/products/?featured=true");
+  return getListData(data);
+}
