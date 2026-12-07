@@ -21,6 +21,7 @@ import AuthModal from "../auth/AuthModel";
 import { useAuth } from "../../context/AuthContext";
 
 export default function Navbar() {
+  const [searchQuery, setSearchQuery] = useState("");
   const { user, userEmail, username, profileSrc, logout } = useAuth();
   const { cartCount } = useCart();
   const navigate = useNavigate();
@@ -49,6 +50,14 @@ export default function Navbar() {
       window.removeEventListener("resize", handleResize);
     };
   }, []);
+
+  const handleSearch = async () => {
+    const query = searchQuery.trim();
+    if (query.length == 0) {
+      return;
+    }
+    navigate(`/shop/products?search=${encodeURIComponent(query)}`);
+  };
 
   const handleBegin = () => {
     if (!user) {
@@ -207,16 +216,26 @@ export default function Navbar() {
                 ===================================================== */}
             <div className="flex shrink-0 items-center gap-5">
               {/* Search */}
-              <label className="flex w-64 items-center gap-3 rounded-xl border border-border-color bg-surface px-4 py-3 text-sm text-text-secondary 2xl:w-80">
-                <Search size={20} className="shrink-0 text-text-secondary" />
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleSearch();
+                }}
+                className="flex w-64 items-center gap-3 rounded-xl border border-border-color bg-surface px-4 py-3 text-sm text-text-secondary 2xl:w-80"
+              >
+                <button type="submit" aria-label="Search">
+                  <Search size={20} className="shrink-0 text-text-secondary" />
+                </button>
 
                 <input
                   type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search for products, brands and more"
                   aria-label="Search products"
                   className="min-w-0 flex-1 bg-transparent text-primary outline-none placeholder:text-text-secondary"
                 />
-              </label>
+              </form>
 
               <button
                 type="button"
@@ -284,8 +303,6 @@ export default function Navbar() {
                 <Heart size={22} strokeWidth={1.7} />
                 <span className="text-xs font-semibold">Wishlist</span>
               </button> */}
-
-              
             </div>
           </>
         ) : (
@@ -296,79 +313,89 @@ export default function Navbar() {
              ===================================================== */
           <>
             <div className="ml-auto flex items-center gap-1">
-            {/* =====================================================
+              {/* =====================================================
                 MOBILE CART
                 ===================================================== */}
-            <button
-              onClick={handleCart}
-              className="relative rounded-full p-2 text-primary/80 transition hover:bg-surface cursor-pointer "
-              aria-label="Cart"
-            >
-              <ShoppingCart size={20} strokeWidth={1.8} />
+              <button
+                onClick={handleCart}
+                className="relative rounded-full p-2 text-primary/80 transition hover:bg-surface cursor-pointer "
+                aria-label="Cart"
+              >
+                <ShoppingCart size={20} strokeWidth={1.8} />
 
-              {cartCount > 0 && (
-                <span className="absolute right-1 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-secondary text-[10px] font-bold text-white">
-                  {cartCount}
-                </span>
-              )}
-            </button>
+                {cartCount > 0 && (
+                  <span className="absolute right-1 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-secondary text-[10px] font-bold text-white">
+                    {cartCount}
+                  </span>
+                )}
+              </button>
 
-            {/* =====================================================
+              {/* =====================================================
                 MOBILE PROFILE / LOGIN
                 ===================================================== */}
-            {user ? (
-              <div className="relative">
+              {user ? (
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={handleProfileToggle}
+                    className="rounded-full transition"
+                    aria-label="Open profile menu"
+                    aria-expanded={showProfileMenu}
+                  >
+                    {profileSrc ? (
+                      <img
+                        src={profileSrc}
+                        alt={"Profile"}
+                        className={`object-cover ${showProfileMenu ? "scale-95" : ""} h-8 w-8  overflow-hidden rounded-full duration-100 transition-all`}
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center p-2">
+                        <UserRound size={24} strokeWidth={1.8} />
+                      </div>
+                    )}
+                  </button>
+
+                  {showProfileMenu && (
+                    <ProfileMenu
+                      name={user}
+                      username={username}
+                      mail={userEmail}
+                      onLogout={handleLogout}
+                      onClose={handleProfileClose}
+                    />
+                  )}
+                </div>
+              ) : (
                 <button
                   type="button"
-                  onClick={handleProfileToggle}
-                  className="rounded-full transition"
-                  aria-label="Open profile menu"
-                  aria-expanded={showProfileMenu}
+                  onClick={handleBegin}
+                  className="rounded-full p-2 text-primary transition hover:bg-surface"
+                  aria-label="Profile"
                 >
-                  {profileSrc ? (
-                    <img
-                      src={profileSrc}
-                      alt={"Profile"}
-                      className={`object-cover ${showProfileMenu ? "scale-95" : ""} h-8 w-8  overflow-hidden rounded-full duration-100 transition-all`}
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center p-2">
-                      <UserRound size={24} strokeWidth={1.8} />
-                    </div>
-                  )}
+                  <UserRoundPlus size={20} strokeWidth={1.6} />
                 </button>
-
-                {showProfileMenu && (
-                  <ProfileMenu
-                    name={user}
-                    username={username}
-                    mail={userEmail}
-                    onLogout={handleLogout}
-                    onClose={handleProfileClose}
-                  />
-                )}
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={handleBegin}
-                className="rounded-full p-2 text-primary transition hover:bg-surface"
-                aria-label="Profile"
-              >
-                <UserRoundPlus size={20} strokeWidth={1.6} />
-              </button>
-            )}
+              )}
             </div>
-            <label className="order-last flex min-h-11 w-full basis-full items-center gap-2 rounded-xl border border-border-color bg-surface px-3 text-sm text-text-secondary transition focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/10">
-              <Search size={19} className="shrink-0 text-text-secondary" />
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleSearch();
+              }}
+              className="order-last flex min-h-11 w-full basis-full items-center gap-2 rounded-xl border border-border-color bg-surface px-3 text-sm text-text-secondary transition focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/10"
+            >
+              <button type="submit" aria-label="Search">
+                <Search size={20} className="shrink-0 text-text-secondary" />
+              </button>
 
               <input
                 type="text"
-                placeholder="Search products, brands and more"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search for products, brands and more"
                 aria-label="Search products"
-                className="min-w-0 flex-1 bg-transparent py-2 text-base text-primary outline-none placeholder:text-text-secondary sm:text-sm"
+                className="min-w-0 flex-1 bg-transparent text-primary outline-none placeholder:text-text-secondary"
               />
-            </label>
+            </form>
           </>
         )}
       </div>

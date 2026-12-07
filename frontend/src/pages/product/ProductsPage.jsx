@@ -190,7 +190,7 @@ const Products = () => {
       <section className="mx-auto max-w-7xl">
         <Breadcrumbs items={[{ label: "Home", to: "/" }, ...breadcrumbs]} />
 
-        <header className="mb-8 border-b border-slate-200 pb-6">
+        {/* <header className="mb-8 border-b border-slate-200 pb-6">
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
@@ -202,9 +202,9 @@ const Products = () => {
               </h1>
             </div>
           </div>
-        </header>
+        </header> */}
 
-        {visibleCategoryCards.length != 0 &&
+        {/* {visibleCategoryCards.length != 0 &&
          <section className="mb-10">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -270,7 +270,7 @@ const Products = () => {
               ))}
             </div>
           )}
-        </section>}
+        </section>} */}
 
         {!loading && !error && (
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">

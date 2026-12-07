@@ -120,13 +120,16 @@ class ProductViewSet(ModelViewSet):
 
     # Search filtering
     if search:
+      search_terms = search.split()
+
+      for term in search_terms:
         queryset = queryset.filter(
-            Q(title__icontains=search)
-            | Q(description__icontains=search)
-            | Q(short_description__icontains=search)
-            | Q(category__name__icontains=search)
-            | Q(brand__name__icontains=search)
-            | Q(product_type__icontains=search)
+          Q(title__icontains=term)
+          | Q(description__icontains=term)
+          | Q(short_description__icontains=term)
+          | Q(category__name__icontains=term)
+          | Q(brand__name__icontains=term)
+          | Q(product_type__icontains=term)
         )
 
     # Slug filtering

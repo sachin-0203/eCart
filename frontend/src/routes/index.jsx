@@ -72,6 +72,7 @@ const router = createBrowserRouter(
           element={<InformationPage page={informationPages.careers} />}
         />
         <Route path="/shop">
+          <Route index element={<Products />} />
           <Route path="products" element={<Products />} />
           <Route path="products-details" element={<ProductDetailsPage />} />
           <Route path="men" element={<MenHomepage />} />
