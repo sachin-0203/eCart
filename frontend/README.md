@@ -6,15 +6,18 @@ This template provides a minimal setup to get React working in Vite with HMR and
 
 Open `/admin/products` to manage the catalog. The admin pages use the Django
 REST Framework product endpoints at `/api/products/` for listing, creating,
-updating, and deleting products. Configure the backend URL with
-`VITE_BACKEND_URL` in a local `frontend/.env.local` file; see
-`frontend/.env.example`.
+updating, and deleting products.
 
-Backend settings and secrets are read from `backend/.env`. Copy
-`backend/.env.example` to `backend/.env` and set the secret key and database
-credentials for your environment. Install `backend/requirements.txt` before
-starting Django. Allowed frontend origins are configured with
-`CORS_ALLOWED_ORIGINS` (comma-separated); local Vite origins are the default.
+Copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to
+`frontend/.env.local`. Set your private credentials, then keep the development
+or production values active in each file by commenting out the other block.
+The backend's `DEBUG` and `DATABASE_URL` must match; `DEBUG=True` uses local
+media storage, while `DEBUG=False` uses the configured `CLOUDINARY_URL`.
+Set `CORS_ALLOWED_ORIGINS` to the frontend origin for the selected environment.
+After changing `VITE_BACKEND_URL`, restart Vite; use the production backend URL
+when building the frontend for deployment.
+
+Install `backend/requirements.txt` before starting Django.
 
 Product fields in the form follow the backend `Product` model. Image uploads
 are not included because the product API serializer does not expose product
