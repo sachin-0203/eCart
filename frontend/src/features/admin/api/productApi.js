@@ -2,8 +2,29 @@ import apiClient, { getListData } from "../../../lib/api/client";
 import BACKEND_URL from "../../../../config";
 
 export const getProducts = async () => {
-  const { data } = await apiClient.get("/products/");
-  return getListData(data);
+  const { data: firstPage } = await apiClient.get("/products/");
+  const products = getListData(firstPage);
+
+  if (Array.isArray(firstPage)) return products;
+
+  const totalPages = Number(firstPage?.total_pages);
+  if (
+    !Array.isArray(firstPage?.results) ||
+    !Number.isInteger(totalPages) ||
+    totalPages < 1
+  ) {
+    throw new Error("Invalid product response.");
+  }
+
+  for (let page = 2; page <= totalPages; page += 1) {
+    const { data } = await apiClient.get("/products/", { params: { page } });
+    if (!Array.isArray(data?.results)) {
+      throw new Error("Invalid product response.");
+    }
+    products.push(...data.results);
+  }
+
+  return products;
 };
 
 export const getProduct = async (productId) => {
@@ -15,6 +36,11 @@ export const getProductByParams = async (params = {}) => {
   const { data } = await apiClient.get("/products/", { params, });
   return getListData(data);
 }
+
+export const getProductPageByParams = async (params = {}) => {
+  const { data } = await apiClient.get("/products/", { params });
+  return data;
+};
 
 export const getProductBySlug = async (slug) => {
   const { data } = await apiClient.get("/products/", { params: { slug } });

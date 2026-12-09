@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import ImageSlider from "../../components/ui/ImageSlider";
 import CategoryCard from "../../components/ui/CategoryCard";
-import SmallProductCard from "../../components/ui/SmallProductCard";
+import ProductListing from "../../components/ui/ProductListing";
 import BrandCard from "../../components/ui/BrandCard";
 import useCategoryBySlug from "../category/hooks/useCategoryBySlug";
 import { getCategoryImageUrl } from "../category/api/categoryApi";
@@ -158,17 +158,11 @@ export default function CategoryLandingPage({
           </p>
         </div>
 
-        {products.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-slate-600">
-            No {title.toLowerCase()} products are available right now.
-          </p>
-        ) : (
-          <div className="grid gap-6 sm:grid-cols-3 lg:grid-cols-5">
-            {products.map((product) => (
-              <SmallProductCard key={product.id} product={product} />
-            ))}
-          </div>
-        )}
+        <ProductListing
+          products={products}
+          emptyTitle="No products available"
+          emptyMessage={`No ${title.toLowerCase()} products are available right now.`}
+        />
       </section>
     </main>
   );

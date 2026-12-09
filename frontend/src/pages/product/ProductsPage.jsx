@@ -3,8 +3,8 @@ import { useSearchParams } from "react-router-dom";
 
 import Breadcrumbs from "../../components/ui/Breadcrumbs";
 import CategoryCard from "../../components/ui/CategoryCard";
-import SmallProductCard from "../../components/ui/SmallProductCard";
-import { getProductByParams } from "../../features/admin/api/productApi";
+import ProductListing from "../../components/ui/ProductListing";
+import { getProductPageByParams } from "../../features/admin/api/productApi";
 import { getCategoryImageUrl } from "../../features/category/api/categoryApi";
 import useCategoryBySlug from "../../features/category/hooks/useCategoryBySlug";
 import useCategories from "../../features/category/hooks/useCategories";
@@ -14,6 +14,13 @@ const Products = () => {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [products, setProducts] = useState([]);
+  const [pagination, setPagination] = useState({
+    count: 0,
+    total_pages: 1,
+    current_page: 1,
+    next: null,
+    previous: null,
+  });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [retryCount, setRetryCount] = useState(0);
@@ -57,15 +64,30 @@ const Products = () => {
 
           brand: urlParams.get("brand") || undefined,
           search: urlParams.get("search") || undefined,
+          page: urlParams.get("page") || 1,
         };
 
-        const data = await getProductByParams(params);
+        const data = await getProductPageByParams(params);
 
-        if (!Array.isArray(data)) {
+        if (
+          !Array.isArray(data?.results) ||
+          !Number.isInteger(data?.count) ||
+          !Number.isInteger(data?.total_pages) ||
+          !Number.isInteger(data?.current_page)
+        ) {
           throw new Error("Invalid product response.");
         }
 
-        if (active) setProducts(data);
+        if (active) {
+          setProducts(data.results);
+          setPagination({
+            count: data.count,
+            total_pages: data.total_pages,
+            current_page: data.current_page,
+            next: data.next,
+            previous: data.previous,
+          });
+        }
       } catch (err) {
         if (active) {
           setError(err.message || "Unable to load products. Please try again.");
@@ -115,6 +137,7 @@ const Products = () => {
       .filter((category) => category.is_active !== false)
       .map((category) => {
         const params = new URLSearchParams(searchParams);
+        params.delete("page");
         params.set("category", category.slug);
 
         return {
@@ -182,6 +205,17 @@ const Products = () => {
       params.set("category", category);
     }
 
+    params.delete("page");
+    setSearchParams(params);
+  };
+
+  const changePage = (page) => {
+    const params = new URLSearchParams(searchParams);
+    if (page === 1) {
+      params.delete("page");
+    } else {
+      params.set("page", String(page));
+    }
     setSearchParams(params);
   };
 
@@ -272,62 +306,23 @@ const Products = () => {
           )}
         </section>} */}
 
-        {!loading && !error && (
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
-            <p className="text-sm font-medium text-slate-600">
-              Showing {products.length}{" "}
-              {products.length === 1 ? "product" : "products"}
-            </p>
-            {(selectedBrand || searchTerm) && (
+        <ProductListing
+          products={products}
+          loading={loading}
+          error={error}
+          onRetry={() => setRetryCount((count) => count + 1)}
+          pagination={pagination}
+          onPageChange={changePage}
+          toolbarRight={
+            (selectedBrand || searchTerm) && (
               <p className="text-sm text-slate-500">
                 {selectedBrand && `Brand: ${formatLabel(selectedBrand)}`}
                 {selectedBrand && searchTerm && " · "}
                 {searchTerm && `Search: ${searchTerm}`}
               </p>
-            )}
-          </div>
-        )}
-
-        {loading ? (
-          <div
-            className="rounded-2xl bg-white py-16 text-center text-slate-500 shadow-sm"
-            role="status"
-          >
-            Loading products...
-          </div>
-        ) : error ? (
-          <div className="rounded-2xl border border-red-200 bg-white p-10 text-center">
-            <h2 className="text-xl font-semibold text-slate-900">
-              Something went wrong
-            </h2>
-
-            <p className="mt-2 text-red-600">{error}</p>
-
-            <button
-              type="button"
-              onClick={() => setRetryCount((count) => count + 1)}
-              className="mt-5 rounded-lg bg-primary px-5 py-2 font-semibold text-white transition hover:opacity-90"
-            >
-              Retry
-            </button>
-          </div>
-        ) : products.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-            <h2 className="text-xl font-semibold text-slate-900">
-              No products found
-            </h2>
-
-            <p className="mt-2 text-slate-600">
-              Try another category, brand, or explore the full collection.
-            </p>
-          </div>
-        ) : (
-          <div className="grid gap-6 sm:grid-cols-3 lg:grid-cols-5">
-            {products.map((product) => (
-              <SmallProductCard key={product.id} product={product} />
-            ))}
-          </div>
-        )}
+            )
+          }
+        />
       </section>
     </main>
   );
