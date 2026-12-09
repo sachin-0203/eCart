@@ -12,6 +12,7 @@ from authentication.permissions import IsAdminRole
 
 from .models import Product, ProductImage
 from .serializers import ProductSerializer, ProductImageSerializer
+from .pagination import ProductPagination
 
 from category.models import Category
 
@@ -22,6 +23,8 @@ class ProductViewSet(ModelViewSet):
   ).prefetch_related("images")
 
   serializer_class = ProductSerializer
+  pagination_class = ProductPagination
+  
   lookup_field = "pk"
   lookup_value_regex = "[^/.]+"
 
@@ -96,27 +99,27 @@ class ProductViewSet(ModelViewSet):
 
     # Category filtering (including descendants)
     if category:
-        queryset = queryset.filter(
-            category_id__in=self.get_category_ids(category)
-        )
+      queryset = queryset.filter(
+        category_id__in=self.get_category_ids(category)
+      )
 
     # Brand filtering
     if brand:
-        queryset = queryset.filter(
-            brand__name__iexact=brand
-        )
+      queryset = queryset.filter(
+        brand__name__iexact=brand
+      )
 
     # Department filtering
     if department:
-        queryset = queryset.filter(
-            product_type__iexact=department
-        )
+      queryset = queryset.filter(
+        product_type__iexact=department
+      )
 
     # Featured filtering
     if featured is not None:
-        queryset = queryset.filter(
-            featured=featured.lower() == "true"
-        )
+      queryset = queryset.filter(
+        featured=featured.lower() == "true"
+      )
 
     # Search filtering
     if search:
@@ -134,8 +137,8 @@ class ProductViewSet(ModelViewSet):
 
     # Slug filtering
     if slug:
-        queryset = queryset.filter(slug=slug)
-
+      queryset = queryset.filter(slug=slug)
+      
     return queryset.distinct()
 
 class ProductImageUploadView(generics.CreateAPIView):

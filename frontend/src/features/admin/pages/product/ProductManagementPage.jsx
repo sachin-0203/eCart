@@ -36,6 +36,8 @@ export default function ProductManagementPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [deletingId, setDeletingId] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 10;
 
   const loadProducts = useCallback(async () => {
     setIsLoading(true);
@@ -72,6 +74,16 @@ export default function ProductManagementPage() {
       return matchesSearch && matchesInventory;
     });
   }, [products, search, inventoryFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(visibleProducts.length / pageSize));
+  const paginatedProducts = visibleProducts.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize,
+  );
+
+  useEffect(() => {
+    if (currentPage > totalPages) setCurrentPage(totalPages);
+  }, [currentPage, totalPages]);
 
   const handleDelete = async (product) => {
     if (!window.confirm(`Delete "${product.title}"? This cannot be undone.`)) {
@@ -160,7 +172,10 @@ export default function ProductManagementPage() {
             <div className="min-w-0 flex-1">
               <AdminSearch
                 value={search}
-                onChange={setSearch}
+                onChange={(value) => {
+                  setSearch(value);
+                  setCurrentPage(1);
+                }}
                 placeholder="Search by product, brand, or slug"
                 label="Search products"
               />
@@ -170,7 +185,10 @@ export default function ProductManagementPage() {
                 <button
                   key={option.value}
                   type="button"
-                  onClick={() => setInventoryFilter(option.value)}
+                  onClick={() => {
+                    setInventoryFilter(option.value);
+                    setCurrentPage(1);
+                  }}
                   className={`rounded-sm px-2  py-1 text-sm font-medium transition ${
                     inventoryFilter === option.value
                       ? "bg-white/90 text-slate-900 shadow-sm"
@@ -240,7 +258,7 @@ export default function ProductManagementPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {visibleProducts.map((product) => (
+                  {paginatedProducts.map((product) => (
                     <tr key={product.id} className="hover:bg-slate-50/70">
                       <td className="px-5 py-4">
                         <p className="font-semibold text-slate-900 flex  flex-col gap-0.5 items-start ">
@@ -313,8 +331,39 @@ export default function ProductManagementPage() {
               </table>
             </div>
             <p className="border-t border-slate-100 px-5 py-3 text-xs text-slate-500">
-              Showing {visibleProducts.length} of {products.length} products
+              Showing {visibleProducts.length
+                ? (currentPage - 1) * pageSize + 1
+                : 0}
+              {"-"}
+              {Math.min(currentPage * pageSize, visibleProducts.length)} of{" "}
+              {visibleProducts.length} products
             </p>
+            {totalPages > 1 && (
+              <nav
+                className="flex items-center justify-between border-t border-slate-100 px-5 py-3"
+                aria-label="Product pagination"
+              >
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((page) => page - 1)}
+                  disabled={currentPage === 1}
+                  className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Previous
+                </button>
+                <span className="text-sm text-slate-600">
+                  Page {currentPage} of {totalPages}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((page) => page + 1)}
+                  disabled={currentPage === totalPages}
+                  className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Next
+                </button>
+              </nav>
+            )}
           </>
         )}
       </section>
