@@ -86,10 +86,7 @@ export default function Navbar() {
   };
 
   const handleCart = () => {
-    if (!user) {
-      setAuthView("login");
-      setShowModal(true);
-    } else navigate("/cart");
+    navigate("/checkout");
   };
 
   useEffect(() => {

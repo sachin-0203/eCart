@@ -44,7 +44,7 @@ const CartSummary = () => {
       </div>
 
       <Link
-        to="/coming-soon?feature=Buy%20Now"
+        to="/checkout"
         className="mt-6 flex items-center justify-center gap-2 rounded-full bg-primary px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-primary-hover"
       >
         Proceed to Checkout
