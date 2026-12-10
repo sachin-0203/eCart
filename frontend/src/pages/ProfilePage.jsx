@@ -188,13 +188,13 @@ export default function ProfilePage() {
                   <ChevronRight size={16} className="ml-auto text-text-secondary transition group-hover:translate-x-0.5" />
                 </Link>
                 <Link
-                  to="/cart"
+                  to="/checkout"
                   className="group flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-primary transition hover:bg-surface"
                 >
                   <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/5 text-primary">
                     <Package size={17} />
                   </span>
-                  View your cart
+                  Continue to checkout
                   <ChevronRight size={16} className="ml-auto text-text-secondary transition group-hover:translate-x-0.5" />
                 </Link>
               </nav>

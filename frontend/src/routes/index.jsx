@@ -4,8 +4,10 @@ import {
   Navigate,
   Outlet,
   Route,
+  useLocation,
   useNavigate,
 } from "react-router-dom";
+import { useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
 import AuthModal from "../components/auth/AuthModel";
 import AdminLoading from "../features/admin/components/AdminLoading";
@@ -26,7 +28,7 @@ import ElectronicHomepage from "../features/electronics/ElectronicHomepage";
 
 import Products from "../pages/product/ProductsPage";
 import ProductDetailsPage from "../pages/product/ProductDetailsPage";
-import CartPage from "../pages/cart/CartPage";
+import CheckoutPage from "../pages/checkout/CheckoutPage";
 import ComingSoonPage from "../pages/ComingSoonPage";
 import ProfilePage from "../pages/ProfilePage";
 
@@ -43,20 +45,56 @@ import CategoryManagementPage from "../features/admin/pages/category/CategoryMan
 
 function RequireAdmin() {
   const { accessToken, authLoading, role, user } = useAuth();
+  const location = useLocation();
 
   if (authLoading) {
     return <AdminLoading label="Checking your access" />;
   }
 
   if (!accessToken || !user || role !== "admin") {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login" replace state={{ from: location }} />;
+  }
+
+  return <Outlet />;
+}
+
+function RequireUser() {
+  const { accessToken, authLoading, user } = useAuth();
+  const location = useLocation();
+
+  if (authLoading) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+        <p role="status" className="text-sm font-medium text-slate-600">
+          Checking your account...
+        </p>
+      </main>
+    );
+  }
+
+  if (!accessToken || !user) {
+    return <Navigate to="/login" replace state={{ from: location }} />;
   }
 
   return <Outlet />;
 }
 
 function LoginRoute() {
+  const { accessToken, role, user } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
+  const returnTo = location.state?.from;
+
+  useEffect(() => {
+    if (!accessToken || !user) return;
+
+    if (returnTo?.pathname?.startsWith("/admin") && role !== "admin") {
+      navigate("/", { replace: true });
+      return;
+    }
+
+    navigate(returnTo || "/", { replace: true });
+  }, [accessToken, navigate, returnTo, role, user]);
 
   return (
     <AuthModal
@@ -114,9 +152,20 @@ const router = createBrowserRouter(
           <Route path="electronics" element={<ElectronicHomepage />} />
           <Route path="decoration" element={<DecorationHomepage />} />
         </Route>
-        <Route path="cart" element={<CartPage />} />
         <Route path="profile" element={<ProfilePage />} />
         <Route path="coming-soon" element={<ComingSoonPage />} />
+      </Route>
+
+      <Route element={<RequireUser />}>
+        <Route path="/checkout" element={<CheckoutPage />}>
+          <Route path="cart" />
+          <Route path="address" />
+          <Route path="payment" />
+        </Route>
+        <Route
+          path="/cart"
+          element={<Navigate to="/checkout/cart" replace />}
+        />
       </Route>
 
       <Route element={<RequireAdmin />}>
