@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import useCategories from "../../features/category/hooks/useCategories";
 import { getCategoryImageUrl } from "../../features/category/api/categoryApi";
 
+import CategorySectionSkeleton from "./CategorySectionSkeleton";
+
 const CategorySection = () => {
   const { categories, isLoading, error, reload } = useCategories();
   const rootCategories = categories.filter(
@@ -34,16 +36,21 @@ const CategorySection = () => {
         </div>
 
         {error ? (
-          <div className="rounded-2xl border border-red-200 bg-white p-6 text-sm text-red-700" role="alert">
+          <div
+            className="rounded-2xl border border-red-200 bg-white p-6 text-sm text-red-700"
+            role="alert"
+          >
             <p>Categories could not be loaded: {error}</p>
-            <button type="button" onClick={reload} className="mt-3 font-semibold underline">
+            <button
+              type="button"
+              onClick={reload}
+              className="mt-3 font-semibold underline"
+            >
               Try again
             </button>
           </div>
         ) : isLoading ? (
-          <p className="py-8 text-sm text-text-secondary" role="status">
-            Loading categories...
-          </p>
+          <CategorySectionSkeleton />
         ) : rootCategories.length === 0 ? (
           <p className="py-8 text-sm text-text-secondary">
             No categories are available right now.
@@ -96,7 +103,8 @@ const CategorySection = () => {
                     </h3>
                     {isFeatured && (
                       <p className="mt-2 hidden max-w-xs text-sm leading-6 text-white/80 sm:block">
-                        Pieces that feel like you, for wherever the day takes you.
+                        Pieces that feel like you, for wherever the day takes
+                        you.
                       </p>
                     )}
                   </div>

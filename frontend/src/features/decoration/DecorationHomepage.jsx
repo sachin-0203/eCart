@@ -60,9 +60,6 @@ export default function DecorationHomepage() {
     return () => controller.abort();
   }, []);
 
-  if (loading) {
-    return <p className="p-6" role="status">Loading decoration products...</p>;
-  }
 
   if (error) {
     return (
@@ -86,6 +83,7 @@ export default function DecorationHomepage() {
       description="Finishing touches and thoughtful accents to make a space yours."
       heroSlides={heroSlides}
       products={products}
+      productsLoading={loading}
     />
   );
 }

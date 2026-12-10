@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import ImageSlider from "../../components/ui/ImageSlider";
 import CategoryCard from "../../components/ui/CategoryCard";
 import ProductListing from "../../components/ui/ProductListing";
@@ -6,12 +6,17 @@ import BrandCard from "../../components/ui/BrandCard";
 import useCategoryBySlug from "../category/hooks/useCategoryBySlug";
 import { getCategoryImageUrl } from "../category/api/categoryApi";
 
+import ProductGridSkeleton from "../../components/ui/ProductGridSkeleton";
+import CategoryCardSkeleton from "../../components/ui/CategoryCardSkeleton";
+import CategoryLandingPageSkeleton from "./CategoryLandingPageSkeleton";
+
 export default function CategoryLandingPage({
   title,
   categorySlug,
   description,
   heroSlides,
   products = [],
+  productsLoading = false,
   brandCollections = [],
 }) {
   // Fetch the root category using its slug
@@ -37,6 +42,11 @@ export default function CategoryLandingPage({
       }));
   }, [rootCategory]);
 
+
+  if (isLoading) {
+    return <CategoryLandingPageSkeleton />;
+  }
+
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
       <ImageSlider slides={heroSlides} label={`${title} featured collection`} />
@@ -58,9 +68,16 @@ export default function CategoryLandingPage({
         </div>
 
         {isLoading ? (
-          <p className="py-6 text-sm text-slate-600" role="status">
-            Loading categories...
-          </p>
+          // Category skeleton grid
+          <div
+            className="flex gap-6"
+            role="status"
+            aria-label="Loading categories"
+          >
+            {Array.from({ length: 5 }).map((_, index) => (
+              <CategoryCardSkeleton key={index} size={140} />
+            ))}
+          </div>
         ) : (
           <div>
             {rootCategoryError && (
@@ -84,13 +101,12 @@ export default function CategoryLandingPage({
             ) : (
               <div className="flex gap-6 overflow-x-auto pb-4 scrollbar-hide">
                 {visibleCategories.map((category) => (
-                  <div key={category.id} className="w-48 flex-shrink-0">
-                    <CategoryCard
-                      image={category.image}
-                      title={category.title}
-                      link={category.link}
-                    />
-                  </div>
+                  <CategoryCard
+                    key={category.id}
+                    image={category.image}
+                    title={category.title}
+                    link={category.link}
+                  />
                 ))}
               </div>
             )}
@@ -158,11 +174,18 @@ export default function CategoryLandingPage({
           </p>
         </div>
 
-        <ProductListing
-          products={products}
-          emptyTitle="No products available"
-          emptyMessage={`No ${title.toLowerCase()} products are available right now.`}
-        />
+        {productsLoading ? (
+          <ProductGridSkeleton
+            count={10}
+            className="grid gap-6 sm:grid-cols-3 lg:grid-cols-5"
+          />
+        ) : (
+          <ProductListing
+            products={products}
+            emptyTitle="No products available"
+            emptyMessage={`No ${title.toLowerCase()} products are available right now.`}
+          />
+        )}
       </section>
     </main>
   );

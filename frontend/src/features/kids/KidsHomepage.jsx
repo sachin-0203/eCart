@@ -69,9 +69,6 @@ export default function KidsHomepage() {
     return () => controller.abort();
   }, []);
 
-  if (loading) {
-    return <p className="p-6" role="status">Loading kids' products...</p>;
-  }
 
   if (error) {
     return (
@@ -95,6 +92,7 @@ export default function KidsHomepage() {
       description="Everything little ones need for every part of their day."
       heroSlides={heroSlides}
       products={products}
+      productsLoading={loading}
     />
   );
 }

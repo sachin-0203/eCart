@@ -84,9 +84,6 @@ export default function MenHomepage() {
     return () => controller.abort();
   }, []);
 
-  if (loading) {
-    return <p className="p-6">Loading men's products...</p>;
-  }
 
   if (error) {
     return (
@@ -109,6 +106,7 @@ export default function MenHomepage() {
       description="Explore everyday essentials, timeless styles, and the latest trends for men."
       heroSlides={heroSlides}
       products={menProducts}
+      productsLoading={loading}
     />
   );
 }
