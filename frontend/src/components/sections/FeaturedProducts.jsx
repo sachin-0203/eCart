@@ -4,6 +4,8 @@ import { Link } from "react-router-dom";
 import MainProductCard from "../ui/MainProductCard";
 import { getFeaturedProduct } from "../../features/admin/api/productApi";
 
+import ProductGridSkeleton from "../ui/ProductGridSkeleton";
+
 const FeaturedProducts = () => {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -57,21 +59,22 @@ const FeaturedProducts = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-          {loading ? (
-            <p className="col-span-full py-10 text-center text-text-secondary">
-              Loading featured products...
-            </p>
-          ) : products.length > 0 ? (
-            products.map((product) => (
+        {loading ? (
+          <ProductGridSkeleton
+            count={4}
+            className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4"
+          />
+        ) : products.length > 0 ? (
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+            {products.map((product) => (
               <MainProductCard key={product.id} product={product} />
-            ))
-          ) : (
-            <p className="col-span-full py-10 text-center text-text-secondary">
-              No featured products available.
-            </p>
-          )}
-        </div>
+            ))}
+          </div>
+        ) : (
+          <p className="py-10 text-center text-text-secondary">
+            No featured products available.
+          </p>
+        )}
       </div>
 
       <div className="mx-auto mt-6 max-w-7xl sm:hidden">

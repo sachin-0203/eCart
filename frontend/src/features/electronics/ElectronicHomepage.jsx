@@ -81,10 +81,6 @@ export default function ElectronicHomepage() {
     };
   }, []);
 
-  if (loading) {
-    return <p className="p-6">Loading electronics products...</p>;
-  }
-
   if (error) {
     return (
       <div className="p-6" role="alert">
@@ -107,6 +103,7 @@ export default function ElectronicHomepage() {
       description="Useful tech and everyday devices to keep you connected."
       heroSlides={heroSlides}
       products={products}
+      productsLoading={loading}
     />
   );
 }

@@ -76,9 +76,6 @@ const HomeLiving = () => {
     return () => controller.abort();
   }, []);
 
-  if (loading) {
-    return <p className="p-6" role="status">Loading home products...</p>;
-  }
 
   if (error) {
     return (
@@ -103,6 +100,7 @@ const HomeLiving = () => {
       heroSlides={heroSlides}
       products={products}
       brandCollections={brandCollections}
+      productsLoading={loading}
     />
   );
 };

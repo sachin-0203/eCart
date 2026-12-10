@@ -86,10 +86,6 @@ export default function BeautyHomepage() {
     return () => controller.abort();
   }, []);
 
-  if (loading) {
-    return <p className="p-6">Loading beauty products...</p>;
-  }
-
   if (error) {
     return (
       <div className="p-6" role="alert">
@@ -111,6 +107,7 @@ export default function BeautyHomepage() {
       description="Everyday care and beauty essentials, curated for your routine."
       heroSlides={heroSlides}
       products={beautyProducts}
+      productsLoading={loading}
     />
   );
 }

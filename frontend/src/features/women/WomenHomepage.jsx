@@ -69,10 +69,6 @@ export default function WomenHomepage() {
     return () => controller.abort();
   }, []);
 
-  if (loading) {
-    return <p className="p-6" role="status">Loading women's products...</p>;
-  }
-
   if (error) {
     return (
       <div className="p-6" role="alert">
@@ -95,6 +91,7 @@ export default function WomenHomepage() {
       description="Everything you need for every part of their day."
       heroSlides={heroSlides}
       products={products}
+      productsLoading={loading}
     />
   );
 }
