@@ -61,12 +61,14 @@ const normalizeUser = (userData) => ({
   last_name: userData.last_name ?? "",
   phone_number: userData.phone_number ?? "",
   profile: userData.profile ?? null,
+  role: userData.role ?? null,
   isVerified: userData.isVerified ?? true,
 });
 
 export const AuthProvider = ({ children }) => {
   const [userId, setUserId] = useState(null);
   const [user, setUser] = useState("");
+  const [role, setRole] = useState(null);
   const [userEmail, setUserEmail] = useState(null);
   const [accessToken, setAccessToken] = useState(() => localStorage.getItem("ecart_access_token"));
   const [authLoading, setAuthLoading] = useState(true);
@@ -81,6 +83,7 @@ export const AuthProvider = ({ children }) => {
     localStorage.setItem("ecart_user", JSON.stringify(storedUser));
     setUserId(storedUser.id);
     setUser(storedUser.username);
+    setRole(storedUser.role);
     setUserEmail(storedUser.email);
     setProfileSrc(storedUser.profile);
     setProfileDetails({
@@ -99,6 +102,7 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem("ecart_user");
     setUserId(null);
     setUser("");
+    setRole(null);
     setUserEmail(null);
     setAccessToken(null);
     setProfileSrc(null);
@@ -231,6 +235,7 @@ export const AuthProvider = ({ children }) => {
   const value = {
     userId,
     user,
+    role,
     setUser,
     accessToken,
     authLoading,

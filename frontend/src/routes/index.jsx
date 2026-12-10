@@ -1,8 +1,14 @@
 import {
   createBrowserRouter,
   createRoutesFromElements,
+  Navigate,
+  Outlet,
   Route,
+  useNavigate,
 } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import AuthModal from "../components/auth/AuthModel";
+import AdminLoading from "../features/admin/components/AdminLoading";
 
 import App from "../App";
 import Home from "../pages/Home";
@@ -35,12 +41,37 @@ import DashboardPage from "../features/admin/pages/DashboardPage";
 import BrandManagementPage from "../features/admin/pages/brand/BrandManagementPage";
 import CategoryManagementPage from "../features/admin/pages/category/CategoryManagementPage";
 
+function RequireAdmin() {
+  const { accessToken, authLoading, role, user } = useAuth();
+
+  if (authLoading) {
+    return <AdminLoading label="Checking your access" />;
+  }
+
+  if (!accessToken || !user || role !== "admin") {
+    return <Navigate to="/login" replace />;
+  }
+
+  return <Outlet />;
+}
+
+function LoginRoute() {
+  const navigate = useNavigate();
+
+  return (
+    <AuthModal
+      isOpen
+      onClose={() => navigate("/", { replace: true })}
+    />
+  );
+}
+
 const router = createBrowserRouter(
   createRoutesFromElements(
     <>
-
       <Route path="/" element={<App />}>
         <Route index element={<Home />} />
+        <Route path="login" element={<LoginRoute />} />
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
         <Route
@@ -88,18 +119,19 @@ const router = createBrowserRouter(
         <Route path="coming-soon" element={<ComingSoonPage />} />
       </Route>
 
-      <Route path="/admin" element={<AdminLayout />}>
-        <Route index element={<DashboardPage />} />
-        <Route path="products" element={<ProductManagementPage />} />
-        <Route path="products/new" element={<ProductFormPage />} />
-        <Route path="products/:productId/edit" element={<ProductFormPage />} />
-        <Route path="categories" element={<CategoryManagementPage />} />
-        <Route path="brands" element={<BrandManagementPage />} />
-        <Route path="leads" element={<LeadManagementPage />} />
-        <Route path="orders" element={<OrderManagementPage />} />
-        <Route path="carts" element={<CartManagementPage />} />
+      <Route element={<RequireAdmin />}>
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route index element={<DashboardPage />} />
+          <Route path="products" element={<ProductManagementPage />} />
+          <Route path="products/new" element={<ProductFormPage />} />
+          <Route path="products/:productId/edit" element={<ProductFormPage />} />
+          <Route path="categories" element={<CategoryManagementPage />} />
+          <Route path="brands" element={<BrandManagementPage />} />
+          <Route path="leads" element={<LeadManagementPage />} />
+          <Route path="orders" element={<OrderManagementPage />} />
+          <Route path="carts" element={<CartManagementPage />} />
+        </Route>
       </Route>
-
     </>,
   ),
 );
