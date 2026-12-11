@@ -44,5 +44,7 @@ class OrderSerializer(serializers.ModelSerializer):
       "items",
       "status",
       "created_at",
-      "total_amount"
+      "total_amount",
+      "shipping_address",
+      "customer"
     ]

@@ -22,7 +22,7 @@ const paymentMethods = [
   {
     id: "cod",
     label: "Cash on delivery",
-    description: "Pay when your order arrives",
+    description: "Not available yet",
     icon: PackageCheck,
   },
 ];
@@ -74,7 +74,7 @@ export default function PaymentPage({
             Choose payment method
           </h2>
           <p className="mt-1 text-xs text-slate-500">
-            Select a method to continue.
+            UPI and card payments are securely processed by Razorpay.
           </p>
         </div>
         <fieldset>
@@ -119,8 +119,8 @@ export default function PaymentPage({
           </div>
         </fieldset>
         <p className="border-t border-slate-100 py-4 text-xs leading-5 text-slate-500">
-          Payment processing is not connected yet. No payment details are
-          collected on this page.
+          Payment details are entered securely in Razorpay Checkout and are not
+          stored by eCart.
         </p>
       </section>
     </>
