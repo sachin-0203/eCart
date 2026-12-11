@@ -7,6 +7,7 @@ import {
   AtSign,
   Camera,
   ArrowRight,
+  Package,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -325,27 +326,29 @@ export default function ProfileMenu({
         </div>
       )}
 
-      <div className="space-y-3 p-4">
+      <div className="space-y-2 p-4">
         <button
           type="button"
           onClick={() => {
             onClose();
             navigate("/profile");
           }}
-          className="
-            flex w-full items-center justify-center gap-2
-            rounded-xl
-            border border-border-color
-            bg-background
-            px-4 py-3
-            text-sm font-semibold
-            text-primary
-            transition
-            hover:bg-surface
-          "
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-border-color bg-background px-4 py-3 text-sm font-semibold text-primary transition hover:bg-surface"
         >
           <ArrowRight size={17} />
           View profile
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            onClose();
+            navigate("/orders");
+          }}
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover"
+        >
+          <Package size={17} />
+          My orders
         </button>
 
         <button

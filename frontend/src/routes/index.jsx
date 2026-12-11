@@ -31,6 +31,7 @@ import ProductDetailsPage from "../pages/product/ProductDetailsPage";
 import CheckoutPage from "../pages/checkout/CheckoutPage";
 import ComingSoonPage from "../pages/ComingSoonPage";
 import ProfilePage from "../pages/ProfilePage";
+import OrdersPage from "../pages/OrdersPage";
 
 // Admin Pages ------------------------------
 import AdminLayout from "../features/admin/AdminLayout";
@@ -153,6 +154,9 @@ const router = createBrowserRouter(
           <Route path="decoration" element={<DecorationHomepage />} />
         </Route>
         <Route path="profile" element={<ProfilePage />} />
+        <Route element={<RequireUser />}>
+          <Route path="orders" element={<OrdersPage />} />
+        </Route>
         <Route path="coming-soon" element={<ComingSoonPage />} />
       </Route>
 

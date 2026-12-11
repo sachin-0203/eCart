@@ -13,10 +13,31 @@ import {
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useCart } from "../../context/CartContext";
 import { useAuth } from "../../context/AuthContext";
+import apiClient from "../../lib/api/client";
 import AddressPage from "./AddressPage";
 import BagPage from "./BagPage";
 import PaymentPage from "./PaymentPage";
 import { createEmptyAddress, formatPrice } from "./checkoutUtils";
+
+let razorpayScriptPromise;
+
+function loadRazorpay() {
+  if (window.Razorpay) return Promise.resolve();
+  if (!razorpayScriptPromise) {
+    razorpayScriptPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      script.async = true;
+      script.onload = () => resolve();
+      script.onerror = () => {
+        razorpayScriptPromise = undefined;
+        reject(new Error("Unable to load Razorpay checkout."));
+      };
+      document.body.appendChild(script);
+    });
+  }
+  return razorpayScriptPromise;
+}
 
 const steps = [
   { id: "cart", label: "Bag", icon: ShoppingBag },
@@ -94,6 +115,7 @@ export default function CheckoutPage() {
     discount,
     updateQuantity,
     removeFromCart,
+    clearCart,
   } = useCart();
   const { profileDetails, user } = useAuth();
   const routeStep = location.pathname
@@ -110,6 +132,7 @@ export default function CheckoutPage() {
   const [addressSaved, setAddressSaved] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState("");
   const [orderNotice, setOrderNotice] = useState("");
+  const [isProcessing, setIsProcessing] = useState(false);
   const goToStep = (step) => navigate(`/checkout/${step}`);
 
   useEffect(() => {
@@ -176,15 +199,104 @@ export default function CheckoutPage() {
     goToStep("payment");
   };
 
-  const handlePlaceOrder = () => {
+  const handlePlaceOrder = async () => {
     if (!paymentMethod) {
       setOrderNotice("Choose a payment method to continue.");
       return;
     }
 
-    setOrderNotice(
-      "Order placement is not available yet. No payment or order has been submitted.",
-    );
+    if (paymentMethod === "cod") {
+      setOrderNotice("Cash on delivery is not available yet.");
+      return;
+    }
+
+    const key = import.meta.env.VITE_RAZORPAY_KEY_ID;
+    if (!key) {
+      setOrderNotice("Online payments are not configured. Please contact support.");
+      return;
+    }
+
+    const amount = Math.round(Number(subtotal) * 100);
+    if (!Number.isSafeInteger(amount) || amount < 100) {
+      setOrderNotice("The order total must be at least ₹1.00 to pay online.");
+      return;
+    }
+
+    setIsProcessing(true);
+    setOrderNotice("");
+    try {
+      await loadRazorpay();
+      const { data: order } = await apiClient.post("/create-order/", {
+        amount,
+        currency: "INR",
+      });
+
+      const checkout = new window.Razorpay({
+        key,
+        amount: order.amount,
+        currency: order.currency,
+        name: "eCart",
+        description: "Order payment",
+        order_id: order.order_id,
+        prefill: {
+          name: address.fullName,
+          contact: address.phone,
+        },
+        handler: async (payment) => {
+          try {
+            const { data: result } = await apiClient.post("/verify-payment/", {
+              razorpay_payment_id: payment.razorpay_payment_id,
+              razorpay_order_id: payment.razorpay_order_id,
+              razorpay_signature: payment.razorpay_signature,
+              items: cartItems.map((item) => ({
+                product_id: Number(item.id),
+                quantity: Number(item.quantity),
+              })),
+              shipping_address: {
+                full_name: address.fullName,
+                phone: address.phone,
+                address_line: address.addressLine,
+                locality: address.locality,
+                city: address.city,
+                state: address.state,
+                postal_code: address.postalCode,
+                type: address.type,
+              },
+            });
+            if (result.verified && result.order_id) {
+              clearCart();
+              navigate("/orders", { state: { orderId: result.order_id } });
+              return;
+            }
+            setOrderNotice("Payment could not be verified. Please contact support.");
+          } catch (error) {
+            setOrderNotice(
+              error.message || "Payment verification failed. Please contact support.",
+            );
+          } finally {
+            setIsProcessing(false);
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            setIsProcessing(false);
+            setOrderNotice("Payment cancelled. No payment was confirmed.");
+          },
+        },
+        theme: { color: "#0f172a" },
+      });
+
+      checkout.on("payment.failed", (event) => {
+        setIsProcessing(false);
+        setOrderNotice(
+          event.error?.description || "Payment failed. Please try again.",
+        );
+      });
+      checkout.open();
+    } catch (error) {
+      setIsProcessing(false);
+      setOrderNotice(error.message || "Unable to start checkout. Please try again.");
+    }
   };
 
   const continueLabel =
@@ -368,9 +480,15 @@ export default function CheckoutPage() {
                 <button
                   type="button"
                   onClick={handlePlaceOrder}
-                  className="flex w-full items-center justify-center gap-2 rounded-md bg-slate-900 px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-slate-700"
+                  disabled={isProcessing}
+                  className="flex w-full items-center justify-center gap-2 rounded-md bg-slate-900 px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-wait disabled:opacity-60"
                 >
-                  {continueLabel} <ArrowRight size={16} />
+                  {isProcessing
+                    ? "Connecting to Razorpay..."
+                    : paymentMethod === "cod"
+                      ? continueLabel
+                      : "Pay securely"}{" "}
+                  <ArrowRight size={16} />
                 </button>
               )}
 
