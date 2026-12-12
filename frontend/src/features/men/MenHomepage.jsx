@@ -1,9 +1,4 @@
-import { useEffect, useState } from "react";
-
 import CategoryLandingPage from "../catalog/CategoryLandingPage";
-
-import { getMenProducts } from "./api/menApi";
-
 
 const heroSlides = [
   {
@@ -42,71 +37,12 @@ const heroSlides = [
 ];
 
 export default function MenHomepage() {
-  const [menProducts, setMenProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    const fetchMenProduct = async () => {
-      try {
-        setLoading(true);
-        setError("");
-
-        const response = await getMenProducts({
-          signal: controller.signal,
-        });
-
-        setMenProducts(response);
-      } catch (err) {
-        if (
-          err.code === "ERR_CANCELED" ||
-          err.name === "CanceledError"
-        ) {
-          return;
-        }
-
-        setError(
-          err.response?.data?.detail ||
-            err.message ||
-            "Failed to fetch men's products."
-        );
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
-      }
-    };
-
-    fetchMenProduct();
-
-    return () => controller.abort();
-  }, []);
-
-
-  if (error) {
-    return (
-      <div className="p-6" role="alert">
-        <p>{error}</p>
-        <button
-          onClick={() => window.location.reload()}
-          className="mt-3 rounded bg-black px-4 py-2 text-white"
-        >
-          Retry
-        </button>
-      </div>
-    );
-  }
-
   return (
     <CategoryLandingPage
       title="Men"
       categorySlug="men"
       description="Explore everyday essentials, timeless styles, and the latest trends for men."
       heroSlides={heroSlides}
-      products={menProducts}
-      productsLoading={loading}
     />
   );
 }
