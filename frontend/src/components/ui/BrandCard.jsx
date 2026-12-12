@@ -5,20 +5,26 @@ const BrandCard = ({ brand }) => {
   return (
     <Link
       to={brand.link || "#"}
-      className="group block overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg"
+      className="group block w-32 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md"
     >
       {/* Brand Image */}
-      <div className="h-40 w-full flex items-center justify-center overflow-hidden">
-        <img
-          src={brand.image}
-          alt={brand.name}
-          className="max-h-28 max-w-[80%] w-auto h-auto object-contain transition-transform duration-500 group-hover:scale-105"
-        />
+      <div className="flex h-20 w-full items-center justify-center overflow-hidden p-2">
+        {brand.logo ? (
+          <img
+            src={brand.logo}
+            alt={brand.slug}
+            className="h-auto max-h-14 w-auto max-w-[80%] object-contain transition-transform duration-300 group-hover:scale-105"
+          />
+        ) : (
+          <span aria-hidden="true" className="text-2xl font-bold text-slate-300">
+            {brand.name?.charAt(0)}
+          </span>
+        )}
       </div>
 
       {/* Brand Name */}
-      <div className="border-t border-slate-100 px-3  text-center">
-        <h3 className="text-xs font-bold uppercase tracking-wide text-text-primary">
+      <div className="border-t border-slate-100 px-2 py-2 text-center">
+        <h3 className="truncate text-[11px] font-bold uppercase tracking-wide text-text-primary">
           {brand.name}
         </h3>
       </div>

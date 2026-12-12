@@ -15,6 +15,17 @@ export const getBrands = async ({ includeInactive = false } = {}) => {
   return getListData(data);
 };
 
+export const getBrandsByCategory = async (categorySlug, { signal } = {}) => {
+  const response = await apiClient.get("/brand/", {
+    params: {
+      category: categorySlug,
+    },
+    signal,
+  });
+
+  return getListData(response.data);
+};
+
 export const createBrand = async ({ name, is_active = true, logo = null }) => {
   const payload = new FormData();
   payload.append("name", name);

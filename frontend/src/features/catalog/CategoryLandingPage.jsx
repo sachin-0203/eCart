@@ -1,11 +1,20 @@
 import { useMemo, useState } from "react";
+
+// ui
 import ImageSlider from "../../components/ui/ImageSlider";
 import CategoryCard from "../../components/ui/CategoryCard";
 import ProductListing from "../../components/ui/ProductListing";
 import BrandCard from "../../components/ui/BrandCard";
+
+// hooks
 import useCategoryBySlug from "../category/hooks/useCategoryBySlug";
+import useBrandsByCategory from "../brand/hooks/useBrandsByCategory";
+import useProductsByCategory from "../product/hooks/useProductsByCategory";
+
+// api
 import { getCategoryImageUrl } from "../category/api/categoryApi";
 
+// skeleton ui
 import ProductGridSkeleton from "../../components/ui/ProductGridSkeleton";
 import CategoryCardSkeleton from "../../components/ui/CategoryCardSkeleton";
 import CategoryLandingPageSkeleton from "./CategoryLandingPageSkeleton";
@@ -15,17 +24,27 @@ export default function CategoryLandingPage({
   categorySlug,
   description,
   heroSlides,
-  products = [],
-  productsLoading = false,
-  brandCollections = [],
 }) {
-  // Fetch the root category using its slug
+
+  const {
+    brands,
+    isLoading: brandsLoading,
+    error: brandsError,
+    refetch: reloadBrands,
+  } = useBrandsByCategory(categorySlug);
+
   const {
     category: rootCategory,
     isLoading,
     error: rootCategoryError,
     refetch: reloadRootCategory,
   } = useCategoryBySlug(categorySlug);
+
+  const {
+    products,
+    isLoading: productsLoading,
+    error: productsError,
+  } = useProductsByCategory(categorySlug);
 
   // Prepare categories for display
   const visibleCategories = useMemo(() => {
@@ -42,13 +61,13 @@ export default function CategoryLandingPage({
       }));
   }, [rootCategory]);
 
-
   if (isLoading) {
     return <CategoryLandingPageSkeleton />;
   }
 
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
+      
       <ImageSlider slides={heroSlides} label={`${title} featured collection`} />
 
       {/* Categories Section */}
@@ -115,7 +134,7 @@ export default function CategoryLandingPage({
       </section>
 
       {/* Brands Section */}
-      {brandCollections.length > 0 && (
+      {(brands.length > 0 || brandsLoading || brandsError) && (
         <section
           id="brands"
           className="mx-auto my-10 max-w-7xl px-4 pb-8 sm:px-6 lg:px-8"
@@ -130,31 +149,35 @@ export default function CategoryLandingPage({
             </h2>
 
             <p className="mt-2 text-sm text-slate-600">
-              Discover popular brands across every fashion category.
+              Explore products from brands you know and love.
             </p>
           </div>
 
-          <div className="space-y-12">
-            {brandCollections.map((collection) => (
-              <div key={collection.title}>
-                <div className="mb-5">
-                  <h3 className="text-xl font-bold uppercase tracking-wide text-slate-900">
-                    {collection.title}
-                  </h3>
+          {brandsLoading ? (
+            <p role="status" className="text-sm text-slate-500">
+              Loading {title.toLowerCase()} brands...
+            </p>
+          ) : brandsError ? (
+            <div role="alert" className="text-sm text-rose-700">
+              <p>
+                Could not load {title.toLowerCase()} brands: {brandsError}
+              </p>
 
-                  <p className="mt-1 text-sm text-slate-600">
-                    {collection.subtitle}
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-                  {collection.brands.map((brand) => (
-                    <BrandCard key={brand.name} brand={brand} />
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
+              <button
+                type="button"
+                onClick={reloadBrands}
+                className="mt-2 font-semibold underline"
+              >
+                Try again
+              </button>
+            </div>
+          ) : (
+            <div className="scrollbar-hide flex gap-3 overflow-x-auto pb-2">
+              {brands.map((brand) => (
+                <BrandCard key={brand.id} brand={brand} />
+              ))}
+            </div>
+          )}
         </section>
       )}
 
@@ -177,8 +200,14 @@ export default function CategoryLandingPage({
         {productsLoading ? (
           <ProductGridSkeleton
             count={10}
-            className="grid gap-6 sm:grid-cols-3 lg:grid-cols-5"
+            className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5"
           />
+        ) : productsError ? (
+          <div role="alert" className="py-6 text-sm text-rose-700">
+            <p>
+              Could not load {title.toLowerCase()} products: {productsError}
+            </p>
+          </div>
         ) : (
           <ProductListing
             products={products}
@@ -187,6 +216,7 @@ export default function CategoryLandingPage({
           />
         )}
       </section>
+
     </main>
   );
 }
