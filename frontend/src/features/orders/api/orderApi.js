@@ -9,3 +9,8 @@ export const getOrder = async (orderId) => {
   const { data } = await apiClient.get(`/orders/${orderId}/`);
   return data;
 };
+
+export const updateOrderStatus = async (orderId, status) => {
+  const { data } = await apiClient.patch(`/orders/${orderId}/`, { status });
+  return data;
+};

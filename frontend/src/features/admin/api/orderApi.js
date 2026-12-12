@@ -1,1 +1,5 @@
-export { getOrder, getOrders } from "../../orders/api/orderApi";
+export {
+  getOrder,
+  getOrders,
+  updateOrderStatus,
+} from "../../orders/api/orderApi";
