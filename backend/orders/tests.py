@@ -223,3 +223,74 @@ class RazorpayPaymentTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual([item["id"] for item in response.json()["results"]], [own_order.id])
+
+    def test_order_response_includes_customer_details(self):
+        order = Order.objects.create(customer=self.user, total_amount="5.00")
+
+        response = self.client.get(f"/api/orders/{order.id}/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json()["customer_details"],
+            {
+                "id": self.user.id,
+                "email": self.user.email,
+                "first_name": self.user.first_name,
+                "last_name": self.user.last_name,
+                "phone_number": self.user.phone_number,
+            },
+        )
+
+    def test_admin_can_update_order_status(self):
+        order = Order.objects.create(customer=self.user, total_amount="5.00")
+        admin = get_user_model().objects.create_user(
+            username="admin",
+            email="admin@example.com",
+            password="password",
+            role="admin",
+        )
+        self.client.force_authenticate(user=admin)
+
+        response = self.client.patch(
+            f"/api/orders/{order.id}/",
+            {"status": "shipped"},
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], "shipped")
+        order.refresh_from_db()
+        self.assertEqual(order.status, "shipped")
+
+    def test_customer_cannot_update_order_status(self):
+        order = Order.objects.create(customer=self.user, total_amount="5.00")
+
+        response = self.client.patch(
+            f"/api/orders/{order.id}/",
+            {"status": "shipped"},
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 403)
+        order.refresh_from_db()
+        self.assertEqual(order.status, "pending")
+
+    def test_admin_cannot_set_an_unknown_order_status(self):
+        order = Order.objects.create(customer=self.user, total_amount="5.00")
+        admin = get_user_model().objects.create_user(
+            username="admin",
+            email="admin@example.com",
+            password="password",
+            role="admin",
+        )
+        self.client.force_authenticate(user=admin)
+
+        response = self.client.patch(
+            f"/api/orders/{order.id}/",
+            {"status": "in_transit"},
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        order.refresh_from_db()
+        self.assertEqual(order.status, "pending")

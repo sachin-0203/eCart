@@ -11,12 +11,13 @@ import requests
 from requests.auth import HTTPBasicAuth
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.viewsets import ReadOnlyModelViewSet
 
 from products.models import Product
 from .models import Order, OrderItems
-from .serializers import OrderSerializer
+from .serializers import OrderSerializer, OrderStatusUpdateSerializer
 
 
 @api_view(["POST"])
@@ -263,7 +264,7 @@ def verify_payment(request):
 
 
 class OrderViewSet(ReadOnlyModelViewSet):
-  queryset = Order.objects.prefetch_related("items__product").order_by(
+  queryset = Order.objects.select_related("customer").prefetch_related("items__product").order_by(
     "-created_at",
     "-pk",
   )
@@ -275,3 +276,16 @@ class OrderViewSet(ReadOnlyModelViewSet):
     if self.request.user.role == "admin":
       return orders
     return orders.filter(customer=self.request.user)
+
+  def partial_update(self, request, *args, **kwargs):
+    if request.user.role != "admin":
+      raise PermissionDenied("Only administrators can update order status.")
+
+    order = self.get_object()
+    serializer = OrderStatusUpdateSerializer(
+      order,
+      data=request.data,
+    )
+    serializer.is_valid(raise_exception=True)
+    serializer.save()
+    return Response(OrderSerializer(order).data)

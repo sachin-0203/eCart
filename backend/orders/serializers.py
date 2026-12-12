@@ -3,6 +3,15 @@ from rest_framework import serializers
 from .models import Order, OrderItems
 from products.models import Product
 
+
+class OrderCustomerSerializer(serializers.Serializer):
+  id = serializers.IntegerField()
+  email = serializers.EmailField()
+  first_name = serializers.CharField()
+  last_name = serializers.CharField()
+  phone_number = serializers.CharField(allow_null=True, allow_blank=True)
+
+
 class OrderProductSerializer(serializers.ModelSerializer):
 
   class Meta:
@@ -36,6 +45,7 @@ class OrderSerializer(serializers.ModelSerializer):
     many=True,
     read_only=True
   )
+  customer_details = OrderCustomerSerializer(source="customer", read_only=True)
 
   class Meta:
     model = Order
@@ -46,5 +56,13 @@ class OrderSerializer(serializers.ModelSerializer):
       "created_at",
       "total_amount",
       "shipping_address",
-      "customer"
+      "customer",
+      "customer_details",
     ]
+
+
+class OrderStatusUpdateSerializer(serializers.ModelSerializer):
+
+  class Meta:
+    model = Order
+    fields = ["status"]

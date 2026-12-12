@@ -3,7 +3,9 @@ import {
   AlertCircle,
   ArrowRight,
   Box,
+  Check,
   CheckCircle2,
+  CircleX,
   Clock3,
   MapPin,
   Package,
@@ -43,6 +45,107 @@ const formatDate = (value) => {
     timeStyle: "short",
   }).format(date);
 };
+
+const deliverySteps = [
+  { status: "confirmed", label: "Confirmed" },
+  { status: "shipped", label: "Shipped" },
+  { status: "delivered", label: "Delivered" },
+];
+
+function OrderProgress({ status }) {
+  if (status === "cancelled") {
+    return (
+      <div className="flex items-center gap-2 border-t border-slate-100 bg-rose-50/60 px-5 py-3.5 text-xs font-semibold text-rose-700 sm:px-6">
+        <CircleX size={16} />
+        This order was cancelled
+      </div>
+    );
+  }
+
+  const activeStep = deliverySteps.findIndex((step) => step.status === status);
+  const progress = activeStep > 0 ? activeStep / (deliverySteps.length - 1) : 0;
+  const currentLabel =
+    status === "pending"
+      ? "Awaiting confirmation"
+      : statusLabels[status] || "Status update";
+  const deliveryBoyPosition = `${16.667 + progress * 66.666}%`;
+
+  return (
+    <section
+      aria-label={`Order progress: ${currentLabel}`}
+      className="border-t border-slate-100 bg-slate-50/60 px-5 py-4 sm:px-6"
+    >
+      <div className="mb-1 flex items-center justify-between gap-3">
+        <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
+          Delivery progress
+        </p>
+        <p className="text-xs font-semibold text-slate-800">{currentLabel}</p>
+      </div>
+      <div className="relative pt-9">
+        <div className="absolute left-[16.667%] right-[16.667%] top-12 h-0.5 bg-slate-200">
+          <div
+            className="h-full bg-emerald-500 transition-[width] duration-500"
+            style={{ width: `${progress * 100}%` }}
+          />
+        </div>
+        <div
+          className="absolute top-0 z-10 -translate-x-1/2"
+          style={{ left: deliveryBoyPosition }}
+        >
+          {status === "delivered" ? (
+            <Check
+              aria-label="Delivered"
+              role="img"
+              size={28}
+              className="text-emerald-600"
+            />
+          ) : (
+            <img
+              src="/delivery-boy.svg"
+              alt={`Delivery status: ${currentLabel}`}
+              className="h-9 w-9 object-contain"
+            />
+          )}
+        </div>
+        <ol className="relative grid grid-cols-3">
+          {deliverySteps.map((step, index) => {
+            const isComplete = activeStep >= 0 && index < activeStep;
+            const isCurrent = index === activeStep;
+
+            return (
+              <li
+                key={step.status}
+                aria-current={isCurrent ? "step" : undefined}
+                className="flex flex-col items-center gap-1.5 text-center"
+              >
+                <span
+                  className={`flex h-6 w-6 items-center justify-center rounded-full border-2 text-[10px] font-bold ${
+                    isComplete
+                      ? "border-emerald-500 bg-emerald-500 text-white"
+                      : isCurrent
+                        ? "border-primary bg-primary text-white"
+                        : "border-slate-300 bg-white text-slate-400"
+                  }`}
+                >
+                  {isComplete ? <CheckCircle2 size={14} /> : index + 1}
+                </span>
+                <span
+                  className={`text-[11px] ${
+                    isComplete || isCurrent
+                      ? "font-semibold text-slate-800"
+                      : "font-medium text-slate-400"
+                  }`}
+                >
+                  {step.label}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </section>
+  );
+}
 
 function OrderCard({ order, isJustPlaced }) {
   const address = order.shipping_address || {};
@@ -121,6 +224,7 @@ function OrderCard({ order, isJustPlaced }) {
           </div>
         </div>
       )}
+      <OrderProgress status={order.status} />
     </article>
   );
 }
