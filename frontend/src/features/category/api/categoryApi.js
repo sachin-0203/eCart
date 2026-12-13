@@ -9,7 +9,7 @@ export const getCategoryImageUrl = (image) => {
 };
 
 export const getCategories = async ({ signal } = {}) => {
-  const { data } = await apiClient.get("/category/", { signal });
+  const { data } = await apiClient.get("/category/?parent__isnull=true&pagination=false", { signal });
   return getListData(data);
 };
 

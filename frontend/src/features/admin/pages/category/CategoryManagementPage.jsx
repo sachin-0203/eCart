@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
+  ChevronLeft,
+  ChevronRight,
   Eye,
   FolderTree,
   ImagePlus,
@@ -16,6 +18,7 @@ import ImageUploadField from "../../components/ImageUploadField";
 import {
   createCategory,
   getCategories,
+  getCategoryPage,
   getCategoryImageUrl,
   updateCategory,
 } from "../../api/categoryApi";
@@ -28,6 +31,7 @@ const initialForm = {
 
 export default function CategoryManagementPage() {
   const [categories, setCategories] = useState([]);
+  const [allCategories, setAllCategories] = useState([]);
   const [form, setForm] = useState(initialForm);
   const [imageFile, setImageFile] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -43,42 +47,84 @@ export default function CategoryManagementPage() {
   const [updatingId, setUpdatingId] = useState(null);
   const [togglingId, setTogglingId] = useState(null);
   const [loadError, setLoadError] = useState("");
+  const [parentOptionsError, setParentOptionsError] = useState("");
+  const [isLoadingParentOptions, setIsLoadingParentOptions] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pagination, setPagination] = useState({
+    count: 0,
+    totalPages: 1,
+    currentPage: 1,
+    next: null,
+    previous: null,
+  });
+  const pageSize = 10;
 
-  const loadCategories = useCallback(async ({ signal } = {}) => {
+  const loadCategories = useCallback(async ({ signal, page = currentPage } = {}) => {
     setIsLoading(true);
     setLoadError("");
 
     try {
-      const data = await getCategories({ includeInactive: true });
-      setCategories(data);
+      const data = await getCategoryPage({
+        includeInactive: true,
+        page,
+        signal,
+      });
+      setCategories(data.results);
+      setPagination({
+        count: data.count,
+        totalPages: data.total_pages,
+        currentPage: data.current_page,
+        next: data.next,
+        previous: data.previous,
+      });
     } catch (error) {
       if (!signal?.aborted) setLoadError(error.message);
     } finally {
       if (!signal?.aborted) setIsLoading(false);
     }
+  }, [currentPage]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    loadCategories({ signal: controller.signal, page: currentPage });
+
+    return () => controller.abort();
+  }, [currentPage, loadCategories]);
+
+  const loadParentOptions = useCallback(async ({ signal } = {}) => {
+    setIsLoadingParentOptions(true);
+    setParentOptionsError("");
+    try {
+      setAllCategories(await getCategories({ includeInactive: true, signal }));
+    } catch (error) {
+      if (!signal?.aborted) setParentOptionsError(error.message);
+    } finally {
+      if (!signal?.aborted) setIsLoadingParentOptions(false);
+    }
   }, []);
 
   useEffect(() => {
     const controller = new AbortController();
-    loadCategories({ signal: controller.signal });
+    loadParentOptions({ signal: controller.signal });
 
     return () => controller.abort();
-  }, [loadCategories]);
+  }, [loadParentOptions]);
 
   const activeCategoryCount = useMemo(
     () => categories.filter((category) => category.is_active).length,
     [categories],
   );
+  const inactiveCategoryCount = categories.length - activeCategoryCount;
 
   const parentOptions = useMemo(() => {
-    if (editingCategoryId === null) return categories;
+    if (editingCategoryId === null) return allCategories;
 
     const excludedIds = new Set([Number(editingCategoryId)]);
     let foundDescendant = true;
 
     while (foundDescendant) {
       foundDescendant = false;
-      categories.forEach((category) => {
+      allCategories.forEach((category) => {
         if (
           excludedIds.has(Number(category.parent)) &&
           !excludedIds.has(Number(category.id))
@@ -89,10 +135,10 @@ export default function CategoryManagementPage() {
       });
     }
 
-    return categories.filter(
+    return allCategories.filter(
       (category) => !excludedIds.has(Number(category.id)),
     );
-  }, [categories, editingCategoryId]);
+  }, [allCategories, editingCategoryId]);
 
   const resetForm = () => {
     setEditingCategoryId(null);
@@ -107,14 +153,9 @@ export default function CategoryManagementPage() {
     resetForm();
   };
 
-  const handleEdit = (category) => {
-    setEditingCategoryId(category.id);
-    setForm({
-      name: category.name,
-      parent: category.parent ? String(category.parent) : "",
-      is_active: category.is_active,
-    });
-    setImageFile(null);
+  const openAddDialog = () => {
+    resetForm();
+    setDialog({ mode: "add" });
   };
 
   const handleSubmit = async (event) => {
@@ -129,46 +170,25 @@ export default function CategoryManagementPage() {
     setIsSubmitting(true);
 
     try {
-      const categoryData = {
+      const createdCategory = await createCategory({
         name,
         parent: form.parent || null,
         is_active: form.is_active,
         image: imageFile,
-      };
-
-      if (editingCategoryId !== null) {
-        const categoryToUpdate = categories.find(
-          (category) => category.id === editingCategoryId,
-        );
-        if (!categoryToUpdate) {
-          throw new Error("This category is no longer available.");
-        }
-
-        const updatedCategory = await updateCategory(
-          categoryToUpdate.id,
-          categoryData,
-        );
-        setCategories((current) =>
-          current.map((category) =>
-            category.id === updatedCategory.id ? updatedCategory : category,
-          ),
-        );
-        toast.success("Category updated successfully.");
+      });
+      setAllCategories((current) => [createdCategory, ...current]);
+      if (currentPage === 1) {
+        await loadCategories({ page: 1 });
       } else {
-        const createdCategory = await createCategory(categoryData);
-        setCategories((current) => [createdCategory, ...current]);
-        toast.success("Category added successfully.");
+        setCurrentPage(1);
       }
+      toast.success("Category added successfully.");
 
       resetForm();
+      setDialog(null);
       event.target.reset();
     } catch (error) {
-      toast.error(
-        editingCategoryId !== null
-          ? "Could not update category"
-          : "Could not add category",
-        { description: error.message },
-      );
+      toast.error("Could not add category", { description: error.message });
     } finally {
       setIsSubmitting(false);
     }
@@ -212,6 +232,11 @@ export default function CategoryManagementPage() {
           item.id === updatedCategory.id ? updatedCategory : item,
         ),
       );
+      setAllCategories((current) =>
+        current.map((item) =>
+          item.id === updatedCategory.id ? updatedCategory : item,
+        ),
+      );
       resetForm();
       setDialog(null);
       toast.success("Category updated.");
@@ -233,6 +258,11 @@ export default function CategoryManagementPage() {
           item.id === updatedCategory.id ? updatedCategory : item,
         ),
       );
+      setAllCategories((current) =>
+        current.map((item) =>
+          item.id === updatedCategory.id ? updatedCategory : item,
+        ),
+      );
       toast.success(
         `Category ${updatedCategory.is_active ? "activated" : "deactivated"}.`,
       );
@@ -244,179 +274,64 @@ export default function CategoryManagementPage() {
   };
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-700">
-            Category management
-          </p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-950">
             Categories
           </h1>
-          <p className="mt-2 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-slate-500">
             Organize your storefront by category and subcategory.
           </p>
         </div>
+        <button
+          type="button"
+          onClick={openAddDialog}
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-slate-950 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-slate-800"
+        >
+          <ImagePlus size={16} />
+          Add category
+        </button>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
         {[
           {
             label: "Total categories",
-            value: categories.length,
+            value: pagination.count,
             tone: "text-slate-950",
-            accent: "from-slate-900 to-slate-700",
           },
           {
-            label: "Active",
+            label: "Active on page",
             value: activeCategoryCount,
             tone: "text-emerald-700",
-            accent: "from-emerald-500 to-emerald-600",
           },
           {
-            label: "Inactive",
-            value: categories.length - activeCategoryCount,
-            tone: "text-amber-700",
-            accent: "from-amber-400 to-amber-500",
+            label: "Inactive on page",
+            value: inactiveCategoryCount,
+            tone: "text-slate-600",
           },
         ].map((stat) => (
           <div
             key={stat.label}
-            className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+            className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3"
           >
-            <div className={`mb-3 h-1.5 w-16 rounded-full bg-gradient-to-r ${stat.accent}`} />
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+            <p className="text-sm font-medium text-slate-500">
               {stat.label}
             </p>
-            <p className={`mt-3 text-2xl font-bold ${stat.tone}`}>{stat.value}</p>
+            <p className={`text-xl font-semibold ${stat.tone}`}>{stat.value}</p>
           </div>
         ))}
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1.1fr_1.8fr]">
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="mb-5 flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-100 text-cyan-700">
-              <FolderTree size={18} />
-            </div>
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+          <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
             <div>
-              <h2 className="text-xl font-bold text-slate-900">
-                {editingCategoryId !== null ? "Edit category" : "Add category"}
-              </h2>
-              <p className="text-sm text-slate-500">
-                {editingCategoryId !== null
-                  ? "Update this storefront category."
-                  : "Create a new storefront category."}
-              </p>
+              <h2 className="text-base font-semibold text-slate-900">Category list</h2>
+              <p className="text-xs text-slate-500">Manage storefront categories</p>
             </div>
-          </div>
-
-          <form className="space-y-5" onSubmit={handleSubmit}>
-            <div className="grid grid-cols-[minmax(0,1fr)_8rem] items-start gap-4">
-              <div className="space-y-5">
-                <div>
-                  <label htmlFor="category-name" className="mb-2 block text-sm font-medium text-slate-700">
-                    Category name
-                  </label>
-                  <input
-                    id="category-name"
-                    type="text"
-                    value={form.name}
-                    onChange={(event) =>
-                      setForm((current) => ({ ...current, name: event.target.value }))
-                    }
-                    placeholder="e.g. Home Living"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-cyan-400 focus:bg-white focus:ring-4 focus:ring-cyan-100"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="category-parent" className="mb-2 block text-sm font-medium text-slate-700">
-                    Parent category
-                  </label>
-                  <select
-                    id="category-parent"
-                    value={form.parent}
-                    onChange={(event) =>
-                      setForm((current) => ({ ...current, parent: event.target.value }))
-                    }
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-cyan-400 focus:bg-white focus:ring-4 focus:ring-cyan-100"
-                  >
-                    <option value="">Root category</option>
-                    {parentOptions.map((category) => (
-                        <option key={category.id} value={category.id}>
-                          {category.name}
-                        </option>
-                      ))}
-                  </select>
-                </div>
-                <label className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-700">
-                  <input
-                    type="checkbox"
-                    checked={form.is_active}
-                    onChange={(event) =>
-                      setForm((current) => ({ ...current, is_active: event.target.checked }))
-                    }
-                    className="h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-500"
-                  />
-                  Active category
-                </label>
-              </div>
-              <ImageUploadField
-                id="category-image"
-                label="Category image"
-                file={imageFile}
-                onChange={setImageFile}
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {isSubmitting ? (
-                <>
-                  <LoaderCircle className="animate-spin" size={16} />
-                  {editingCategoryId !== null ? "Saving changes..." : "Adding category..."}
-                </>
-              ) : (
-                <>
-                  {editingCategoryId !== null ? (
-                    <>
-                      <Save size={16} />
-                      Save changes
-                    </>
-                  ) : (
-                    <>
-                      <ImagePlus size={16} />
-                      Add category
-                    </>
-                  )}
-                </>
-              )}
-            </button>
-            {editingCategoryId !== null && (
-              <button
-                type="button"
-                onClick={resetForm}
-                disabled={isSubmitting}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                <X size={16} />
-                Cancel editing
-              </button>
-            )}
-          </form>
-        </section>
-
-        <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex items-center justify-between border-b border-slate-100 p-5">
-            <div>
-              <h2 className="text-xl font-bold text-slate-900">Category list</h2>
-              <p className="text-sm text-slate-500">Latest storefront categories</p>
-            </div>
-            <div className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
-              {categories.length} total
+            <div className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
+              {pagination.count} total
             </div>
           </div>
 
@@ -449,10 +364,10 @@ export default function CategoryManagementPage() {
               {categories.map((category) => (
                 <div
                   key={category.id}
-                  className="flex items-center justify-between gap-4 p-4"
+                  className="flex items-center justify-between gap-3 px-4 py-3"
                 >
-                  <div className="flex min-w-0 items-center gap-4">
-                    <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
                       {category.image ? (
                         <img
                           src={getCategoryImageUrl(category.image)}
@@ -464,14 +379,23 @@ export default function CategoryManagementPage() {
                       )}
                     </div>
                     <div className="min-w-0">
-                      <p className="truncate text-base font-semibold text-slate-900">{category.name}</p>
-                      <p className="mt-1 text-xs text-slate-500">
-                        {category.parent_name ? `Parent: ${category.parent_name}` : "Root category"} · {category.is_active ? "Active" : "Inactive"}
+                      <p className="truncate text-sm font-semibold text-slate-900">{category.name}</p>
+                      <p className="mt-0.5 truncate text-xs text-slate-500">
+                        {category.parent_name ? `Under ${category.parent_name}` : "Root category"}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <span
+                      className={`hidden rounded-full px-2 py-1 text-[11px] font-medium sm:inline-flex ${
+                        category.is_active
+                          ? "bg-emerald-50 text-emerald-700"
+                          : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {category.is_active ? "Active" : "Inactive"}
+                    </span>
                     <button
                       type="button"
                       onClick={() => setDialog({ category, mode: "view" })}
@@ -512,45 +436,94 @@ export default function CategoryManagementPage() {
               ))}
             </div>
           )}
-        </section>
-      </div>
+          {!isLoading && !loadError && pagination.count > 0 && (
+            <div className="flex flex-col gap-3 border-t border-slate-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-xs text-slate-500">
+                Showing{" "}
+                {(pagination.currentPage - 1) * pageSize + 1}–
+                {Math.min(pagination.currentPage * pageSize, pagination.count)}{" "}
+                of {pagination.count} categories
+              </p>
+              <nav
+                className="flex items-center gap-2"
+                aria-label="Category pagination"
+              >
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((page) => page - 1)}
+                  disabled={!pagination.previous}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <ChevronLeft size={14} />
+                  Previous
+                </button>
+                <span className="min-w-16 text-center text-xs text-slate-600">
+                  Page {pagination.currentPage} of {pagination.totalPages}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((page) => page + 1)}
+                  disabled={!pagination.next}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Next
+                  <ChevronRight size={14} />
+                </button>
+              </nav>
+            </div>
+          )}
+      </section>
 
       {dialog && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) closeDialog();
-          }}
-        >
+        <div className="fixed inset-0 z-50">
+          <div
+            className="absolute inset-0 bg-slate-950/45"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) closeDialog();
+            }}
+          />
           <section
             role="dialog"
             aria-modal="true"
             aria-labelledby="category-dialog-title"
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white shadow-2xl"
+            className="absolute inset-y-0 right-0 flex w-full max-w-xl flex-col bg-white shadow-2xl"
           >
-            <div className="flex items-start justify-between border-b border-slate-100 p-6">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-700">
-                  {dialog.mode === "view" ? "Category details" : "Update category"}
-                </p>
-                <h2 id="category-dialog-title" className="mt-2 text-2xl font-bold text-slate-950">
-                  {dialog.category.name}
-                </h2>
+            <header className="flex items-start justify-between border-b border-slate-100 px-5 py-4">
+              <div className="flex items-start gap-3">
+                <div className="mt-0.5 flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+                  <FolderTree size={18} />
+                </div>
+                <div>
+                  <h2 id="category-dialog-title" className="text-lg font-semibold text-slate-950">
+                    {dialog.mode === "add"
+                      ? "Add category"
+                      : dialog.mode === "view"
+                        ? dialog.category.name
+                        : "Edit category"}
+                  </h2>
+                  <p className="mt-0.5 text-sm text-slate-500">
+                    {dialog.mode === "add"
+                      ? "Create a category for your storefront."
+                      : dialog.mode === "view"
+                        ? "Category details"
+                        : "Update category details."}
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
                 onClick={closeDialog}
-                aria-label="Close category details"
-                className="rounded-xl p-2 text-slate-500 hover:bg-slate-100"
+                aria-label="Close category panel"
+                className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
               >
-                <X size={20} />
+                <X size={18} />
               </button>
-            </div>
+            </header>
 
             {dialog.mode === "view" ? (
-              <div className="space-y-5 p-6">
+              <div className="flex-1 space-y-6 overflow-y-auto p-5">
                 <div className="flex items-center gap-4">
-                  <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                  <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
                     {dialog.category.image ? (
                       <img
                         src={getCategoryImageUrl(dialog.category.image)}
@@ -561,84 +534,239 @@ export default function CategoryManagementPage() {
                       <Tag className="text-slate-400" size={24} />
                     )}
                   </div>
-                  <div>
-                    <p className="font-semibold text-slate-900">{dialog.category.name}</p>
-                    <p className="text-sm text-slate-500">Slug: {dialog.category.slug}</p>
-                    <p className="text-sm text-slate-500">
-                      {dialog.category.parent_name
-                        ? `Parent: ${dialog.category.parent_name}`
-                        : "Root category"}
+                  <div className="min-w-0">
+                    <p className="truncate text-base font-semibold text-slate-900">
+                      {dialog.category.name}
                     </p>
-                    <p className="text-sm text-slate-500">
-                      Status: {dialog.category.is_active ? "Active" : "Inactive"}
+                    <p className="mt-1 truncate text-sm text-slate-500">
+                      Slug: {dialog.category.slug}
                     </p>
+                    <span
+                      className={`mt-2 inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
+                        dialog.category.is_active
+                          ? "bg-emerald-50 text-emerald-700"
+                          : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {dialog.category.is_active ? "Active" : "Inactive"}
+                    </span>
                   </div>
                 </div>
+
+                <dl className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+                  <div className="flex justify-between gap-4 px-4 py-3 text-sm">
+                    <dt className="text-slate-500">Parent category</dt>
+                    <dd className="text-right font-medium text-slate-800">
+                      {dialog.category.parent_name || "Root category"}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-4 px-4 py-3 text-sm">
+                    <dt className="text-slate-500">Subcategories</dt>
+                    <dd className="text-right font-medium text-slate-800">
+                      {dialog.category.subcategories?.length ?? 0}
+                    </dd>
+                  </div>
+                </dl>
+
+                {dialog.category.subcategories?.length > 0 && (
+                  <div>
+                    <h3 className="mb-2 text-sm font-semibold text-slate-800">
+                      Subcategories
+                    </h3>
+                    <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+                      {dialog.category.subcategories.map((subcategory) => (
+                        <div
+                          key={subcategory.id}
+                          className="flex items-center justify-between px-4 py-3 text-sm"
+                        >
+                          <span className="font-medium text-slate-800">
+                            {subcategory.name}
+                          </span>
+                          <span className="text-xs text-slate-500">
+                            {subcategory.is_active ? "Active" : "Inactive"}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <button
                   type="button"
                   onClick={() => openEditDialog(dialog.category)}
-                  className="inline-flex items-center gap-2 rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800"
+                  className="inline-flex items-center gap-2 rounded-lg bg-slate-950 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800"
                 >
                   <Pencil size={16} />
                   Edit category
                 </button>
               </div>
-            ) : (
-              <form className="space-y-5 p-6" onSubmit={handleUpdate}>
-                <div className="grid grid-cols-[minmax(0,1fr)_8rem] items-start gap-4">
-                  <div className="space-y-5">
-                    <div>
-                      <label htmlFor="edit-category-name" className="mb-2 block text-sm font-medium text-slate-700">
-                        Category name
-                      </label>
-                      <input
-                        id="edit-category-name"
-                        type="text"
-                        value={editingForm.name}
-                        onChange={(event) =>
-                          setEditingForm((current) => ({ ...current, name: event.target.value }))
-                        }
-                        className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-cyan-400 focus:ring-4 focus:ring-cyan-100"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="edit-category-parent" className="mb-2 block text-sm font-medium text-slate-700">
-                        Parent category
-                      </label>
-                      <select
-                        id="edit-category-parent"
-                        value={editingForm.parent}
-                        onChange={(event) =>
-                          setEditingForm((current) => ({
-                            ...current,
-                            parent: event.target.value,
-                          }))
-                        }
-                        className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-cyan-400 focus:ring-4 focus:ring-cyan-100"
-                      >
-                        <option value="">Root category</option>
-                        {parentOptions.map((category) => (
-                            <option key={category.id} value={category.id}>
-                              {category.name}
-                            </option>
-                          ))}
-                      </select>
-                    </div>
-                    <label className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-700">
-                      <input
-                        type="checkbox"
-                        checked={editingForm.is_active}
-                        onChange={(event) =>
-                          setEditingForm((current) => ({
-                            ...current,
-                            is_active: event.target.checked,
-                          }))
-                        }
-                        className="h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-500"
-                      />
-                      Active category
+            ) : dialog.mode === "add" ? (
+              <form className="flex min-h-0 flex-1 flex-col" onSubmit={handleSubmit}>
+                <div className="flex-1 space-y-5 overflow-y-auto p-5">
+                  <div>
+                    <label htmlFor="category-name" className="mb-2 block text-sm font-medium text-slate-700">
+                      Category name
                     </label>
+                    <input
+                      id="category-name"
+                      type="text"
+                      value={form.name}
+                      onChange={(event) =>
+                        setForm((current) => ({ ...current, name: event.target.value }))
+                      }
+                      placeholder="e.g. Home Living"
+                      className="w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-cyan-400 focus:ring-4 focus:ring-cyan-100"
+                    />
                   </div>
+                  <div>
+                    <label htmlFor="category-parent" className="mb-2 block text-sm font-medium text-slate-700">
+                      Parent category
+                    </label>
+                    <select
+                      id="category-parent"
+                      value={form.parent}
+                      disabled={isLoadingParentOptions || Boolean(parentOptionsError)}
+                      onChange={(event) =>
+                        setForm((current) => ({ ...current, parent: event.target.value }))
+                      }
+                      className="w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-cyan-400 focus:ring-4 focus:ring-cyan-100 disabled:bg-slate-50"
+                    >
+                      <option value="">Root category</option>
+                      {parentOptions.map((category) => (
+                        <option key={category.id} value={category.id}>
+                          {category.name}
+                        </option>
+                      ))}
+                    </select>
+                    {parentOptionsError && (
+                      <p className="mt-1 text-xs text-red-600">
+                        Could not load parent categories.{" "}
+                        <button
+                          type="button"
+                          onClick={() => loadParentOptions()}
+                          className="font-semibold underline"
+                        >
+                          Retry
+                        </button>
+                      </p>
+                    )}
+                  </div>
+                  <label className="flex items-center gap-3 rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={form.is_active}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          is_active: event.target.checked,
+                        }))
+                      }
+                      className="h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-500"
+                    />
+                    Active category
+                  </label>
+                  <ImageUploadField
+                    id="category-image"
+                    label="Category image"
+                    file={imageFile}
+                    onChange={setImageFile}
+                  />
+                </div>
+                <div className="flex justify-end gap-2 border-t border-slate-100 px-5 py-4">
+                  <button
+                    type="button"
+                    onClick={closeDialog}
+                    disabled={isSubmitting}
+                    className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="inline-flex items-center gap-2 rounded-lg bg-slate-950 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <LoaderCircle className="animate-spin" size={16} />
+                        Adding...
+                      </>
+                    ) : (
+                      <>
+                        <ImagePlus size={16} />
+                        Add category
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <form className="flex min-h-0 flex-1 flex-col" onSubmit={handleUpdate}>
+                <div className="flex-1 space-y-5 overflow-y-auto p-5">
+                  <div>
+                    <label htmlFor="edit-category-name" className="mb-2 block text-sm font-medium text-slate-700">
+                      Category name
+                    </label>
+                    <input
+                      id="edit-category-name"
+                      type="text"
+                      value={editingForm.name}
+                      onChange={(event) =>
+                        setEditingForm((current) => ({ ...current, name: event.target.value }))
+                      }
+                      className="w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-cyan-400 focus:ring-4 focus:ring-cyan-100"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="edit-category-parent" className="mb-2 block text-sm font-medium text-slate-700">
+                      Parent category
+                    </label>
+                    <select
+                      id="edit-category-parent"
+                      value={editingForm.parent}
+                      disabled={isLoadingParentOptions || Boolean(parentOptionsError)}
+                      onChange={(event) =>
+                        setEditingForm((current) => ({
+                          ...current,
+                          parent: event.target.value,
+                        }))
+                      }
+                      className="w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-cyan-400 focus:ring-4 focus:ring-cyan-100 disabled:bg-slate-50"
+                    >
+                      <option value="">Root category</option>
+                      {parentOptions.map((category) => (
+                        <option key={category.id} value={category.id}>
+                          {category.name}
+                        </option>
+                      ))}
+                    </select>
+                    {parentOptionsError && (
+                      <p className="mt-1 text-xs text-red-600">
+                        Could not load parent categories.{" "}
+                        <button
+                          type="button"
+                          onClick={() => loadParentOptions()}
+                          className="font-semibold underline"
+                        >
+                          Retry
+                        </button>
+                      </p>
+                    )}
+                  </div>
+                  <label className="flex items-center gap-3 rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={editingForm.is_active}
+                      onChange={(event) =>
+                        setEditingForm((current) => ({
+                          ...current,
+                          is_active: event.target.checked,
+                        }))
+                      }
+                      className="h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-500"
+                    />
+                    Active category
+                  </label>
                   <ImageUploadField
                     id="edit-category-image"
                     label="Category image"
@@ -651,20 +779,33 @@ export default function CategoryManagementPage() {
                     onChange={setEditingImage}
                   />
                 </div>
-                <button
-                  type="submit"
-                  disabled={updatingId === dialog.category.id}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {updatingId === dialog.category.id ? (
-                    <>
-                      <LoaderCircle className="animate-spin" size={16} />
-                      Saving...
-                    </>
-                  ) : (
-                    "Save changes"
-                  )}
-                </button>
+                <div className="flex justify-end gap-2 border-t border-slate-100 px-5 py-4">
+                  <button
+                    type="button"
+                    onClick={closeDialog}
+                    disabled={updatingId === dialog.category.id}
+                    className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={updatingId === dialog.category.id}
+                    className="inline-flex items-center gap-2 rounded-lg bg-slate-950 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+                  >
+                    {updatingId === dialog.category.id ? (
+                      <>
+                        <LoaderCircle className="animate-spin" size={16} />
+                        Saving...
+                      </>
+                    ) : (
+                      <>
+                        <Save size={16} />
+                        Save changes
+                      </>
+                    )}
+                  </button>
+                </div>
               </form>
             )}
           </section>
