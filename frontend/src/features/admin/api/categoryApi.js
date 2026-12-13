@@ -8,11 +8,30 @@ export const getCategoryImageUrl = (image) => {
   return new URL(image, `${BACKEND_URL}/`).toString();
 };
 
-export const getCategories = async ({ includeInactive = false } = {}) => {
+export const getCategories = async ({
+  includeInactive = false,
+  signal,
+} = {}) => {
+  const params = { pagination: "false" };
+  if (includeInactive) params.include_inactive = "true";
+
   const { data } = await apiClient.get("/category/", {
-    params: includeInactive ? { include_inactive: "true" } : undefined,
+    params,
+    signal,
   });
   return getListData(data);
+};
+
+export const getCategoryPage = async ({
+  includeInactive = false,
+  page = 1,
+  signal,
+} = {}) => {
+  const params = { page };
+  if (includeInactive) params.include_inactive = "true";
+
+  const { data } = await apiClient.get("/category/", { params, signal });
+  return data;
 };
 
 export const createCategory = async ({
