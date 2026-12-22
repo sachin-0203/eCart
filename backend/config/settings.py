@@ -62,7 +62,8 @@ INSTALLED_APPS = [
     'cart',
     'orders',
     'brand',
-    'category'
+    'category',
+    'banner'
 ]
 
 AUTH_USER_MODEL = "authentication.User"

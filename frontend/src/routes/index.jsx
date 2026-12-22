@@ -43,6 +43,7 @@ import CartManagementPage from "../features/admin/pages/cart/CartManagementPage"
 import DashboardPage from "../features/admin/pages/DashboardPage";
 import BrandManagementPage from "../features/admin/pages/brand/BrandManagementPage";
 import CategoryManagementPage from "../features/admin/pages/category/CategoryManagementPage";
+import BannerManagementPage from "../features/admin/pages/banner/BannerManagementPage";
 
 function RequireAdmin() {
   const { accessToken, authLoading, role, user } = useAuth();
@@ -180,6 +181,7 @@ const router = createBrowserRouter(
           <Route path="products/:productId/edit" element={<ProductFormPage />} />
           <Route path="categories" element={<CategoryManagementPage />} />
           <Route path="brands" element={<BrandManagementPage />} />
+          <Route path="banners" element={<BannerManagementPage />} />
           <Route path="leads" element={<LeadManagementPage />} />
           <Route path="orders" element={<OrderManagementPage />} />
           <Route path="carts" element={<CartManagementPage />} />

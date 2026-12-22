@@ -9,6 +9,7 @@ import BrandCard from "../../components/ui/BrandCard";
 // hooks
 import useCategoryBySlug from "../category/hooks/useCategoryBySlug";
 import useBrandsByCategory from "../brand/hooks/useBrandsByCategory";
+import { useBannerByCategory } from "../banner/hooks/useBanner";
 import useProductsByCategory from "../product/hooks/useProductsByCategory";
 
 // api
@@ -23,8 +24,15 @@ export default function CategoryLandingPage({
   title,
   categorySlug,
   description,
-  heroSlides,
+  heroSlides = [],
 }) {
+
+  const {
+    banners,
+    isLoading: bannersLoading,
+    error: bannersError,
+    refetch: reloadBanners,
+  } = useBannerByCategory(categorySlug);
 
   const {
     brands,
@@ -45,6 +53,8 @@ export default function CategoryLandingPage({
     isLoading: productsLoading,
     error: productsError,
   } = useProductsByCategory(categorySlug);
+
+  const displayedSlides = banners.length ? banners : heroSlides;
 
   // Prepare categories for display
   const visibleCategories = useMemo(() => {
@@ -68,7 +78,25 @@ export default function CategoryLandingPage({
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
       
-      <ImageSlider slides={heroSlides} label={`${title} featured collection`} />
+      {bannersError && !bannersLoading && banners.length === 0 && (
+        <div
+          role="status"
+          className="flex items-center justify-center gap-3 bg-amber-50 px-4 py-2 text-center text-sm text-amber-900"
+        >
+          {title} banners could not be loaded. Showing featured collections.
+          <button
+            type="button"
+            onClick={reloadBanners}
+            className="font-semibold underline underline-offset-2"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+      <ImageSlider
+        slides={displayedSlides}
+        label={`${title} featured collection`}
+      />
 
       {/* Categories Section */}
       <section className="mx-auto my-10 max-w-7xl px-4 pb-8 sm:px-6 lg:px-8">
