@@ -12,6 +12,7 @@ urlpatterns = [
     path("api/auth/", include("authentication.urls")),
     path("api/", include("brand.urls")),
     path("api/", include("category.urls")),
+    path("api/banner/", include("banner.urls")),
 ]
 
 if settings.DEBUG:

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   LayoutDashboard,
+  Image,
   Menu,
   Package2,
   ShoppingBag,
@@ -17,6 +18,7 @@ const navItems = [
   { label: "Products", to: "/admin/products", icon: Package2 },
   { label: "Categories", to: "/admin/categories", icon: Tags },
   { label: "Brands", to: "/admin/brands", icon: Tags },
+  { label: "Banners", to: "/admin/banners", icon: Image },
   { label: "Leads", to: "/admin/leads", icon: UsersRound },
   { label: "Orders", to: "/admin/orders", icon: ShoppingBag },
   { label: "Carts", to: "/admin/carts", icon: ShoppingCart },

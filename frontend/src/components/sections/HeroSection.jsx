@@ -4,6 +4,7 @@ import ImageSlider from "../ui/ImageSlider";
 import fashionImage from "../../assets/images/categories/footwearImg.jpg";
 import styleImage from "../../assets/images/categories/homeImg.jpg";
 import beautyImage from "../../assets/images/categories/beautyImg.jpg";
+import useBanner from "../../features/banner/hooks/useBanner";
 
 const slides = [
   {
@@ -42,9 +43,27 @@ const slides = [
 ];
 
 const HeroSection = () => {
+  const { banners, isLoading, error, refetch } = useBanner();
+  const displayedSlides = banners.length ? banners : slides;
+
   return (
     <>
-      <ImageSlider slides={slides} label="Featured collections" />
+      {error && !isLoading && banners.length === 0 && (
+        <div
+          role="status"
+          className="flex items-center justify-center gap-3 bg-amber-50 px-4 py-2 text-center text-sm text-amber-900"
+        >
+          Promotions could not be loaded. Showing featured collections.
+          <button
+            type="button"
+            onClick={refetch}
+            className="font-semibold underline underline-offset-2"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+      <ImageSlider slides={displayedSlides} label="Featured collections" />
     </>
   );
 };
