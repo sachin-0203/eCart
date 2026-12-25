@@ -6,7 +6,8 @@ from .models import Banner
 
 class BannerSerializer(serializers.ModelSerializer):
 
-  category = serializers.PrimaryKeyRelatedField(
+  category = serializers.SlugRelatedField(
+    slug_field="name",
     queryset=Category.objects.filter(parent__isnull=True),
     allow_null=True,
     required=False,
